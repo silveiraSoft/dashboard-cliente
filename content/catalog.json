@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-14T15:42:00.000Z",
+  "dashboards": [
+    {
+      "slug": "siniestralidad-autos-hogar",
+      "title": "Siniestralidad por ramo",
+      "client": "Demo Alfa Seguros",
+      "description": "Primas, siniestros pagados e índice de siniestralidad de los ramos de autos, hogar, vida y salud.",
+      "tags": [
+        "seguros",
+        "siniestros",
+        "mensual"
+      ],
+      "dataAsOf": "2026-11-30",
+      "createdAt": "2026-09-02T14:10:00.000Z",
+      "updatedAt": "2026-12-14T15:42:00.000Z",
+      "htmlSha256": "ca4ec8b031b0d4a3c82c9c75d782b024a028695966cfe8c437abf0f4868214c2",
+      "htmlBytes": 36466
+    },
+    {
+      "slug": "operacion-de-flota",
+      "title": "Operación de flota",
+      "client": "Demo Beta Logística",
+      "description": "Distancia recorrida, consumo de combustible y entregas a tiempo por región. Unidades métricas con su equivalente imperial.",
+      "tags": [
+        "logística",
+        "flota",
+        "operaciones"
+      ],
+      "dataAsOf": "2026-11-30",
+      "createdAt": "2026-07-01T09:00:00.000Z",
+      "updatedAt": "2026-12-12T18:20:00.000Z",
+      "htmlSha256": "c0ceb857324ad13f912790618a077564c695c702fd573e1adff3422156ab8414",
+      "htmlBytes": 38155
+    },
+    {
+      "slug": "fondos-flujo-neto",
+      "title": "Fondos de inversión: flujo neto y patrimonio",
+      "client": "Demo Alfa Seguros",
+      "description": "Aportes, rescates y patrimonio administrado de cuatro fondos ficticios, con su participación relativa.",
+      "tags": [
+        "inversiones",
+        "fondos",
+        "patrimonio"
+      ],
+      "dataAsOf": "2026-11-30",
+      "createdAt": "2026-08-18T12:00:00.000Z",
+      "updatedAt": "2026-12-09T13:05:00.000Z",
+      "htmlSha256": "773595a582c68491e8b902a6357bbfef0de36724b07270148a7998230de4d333",
+      "htmlBytes": 38186
+    },
+    {
+      "slug": "ventas-por-canal",
+      "title": "Ventas por canal",
+      "client": "Demo Gamma Retail",
+      "description": "Ingresos, pedidos y ticket promedio de las tiendas físicas, el comercio electrónico, la app y los distribuidores.",
+      "tags": [
+        "ventas",
+        "retail",
+        "canales"
+      ],
+      "dataAsOf": "2026-11-30",
+      "createdAt": "2026-06-11T11:00:00.000Z",
+      "updatedAt": "2026-12-01T20:15:00.000Z",
+      "htmlSha256": "f717cd7d217b37f1dce173370db820fad391c013451a9810fa65499c0bb90190",
+      "htmlBytes": 35398
+    },
+    {
+      "slug": "inventario-por-bodega",
+      "title": "Inventario y rotación por bodega",
+      "client": "Demo Beta Logística",
+      "description": "Peso almacenado, días de inventario y despachos por bodega.",
+      "tags": [
+        "logística",
+        "inventario"
+      ],
+      "dataAsOf": "2026-10-31",
+      "createdAt": "2026-10-05T10:30:00.000Z",
+      "updatedAt": "2026-11-21T16:00:00.000Z",
+      "htmlSha256": "e5904f14db1faad193f8d2ea48ac747a2b8b4f21ad4edfede32ad8820ce09600",
+      "htmlBytes": 33787
+    },
+    {
+      "slug": "experiencia-de-cliente-nps",
+      "title": "Experiencia de cliente (NPS)",
+      "client": "Demo Gamma Retail",
+      "description": "Índice de recomendación, encuestas respondidas y reclamos por punto de contacto.",
+      "tags": [
+        "clientes",
+        "nps",
+        "calidad"
+      ],
+      "dataAsOf": "2026-09-30",
+      "createdAt": "2026-09-20T15:00:00.000Z",
+      "updatedAt": "2026-10-30T14:00:00.000Z",
+      "htmlSha256": "9031d731b86805da7e6f67e7f73cb765c051ac5d5141dd1e408e0d04c03d593a",
+      "htmlBytes": 34150
+    },
+    {
+      "slug": "consumo-energetico-plantas",
+      "title": "Consumo energético por planta",
+      "client": "Demo Delta Energía",
+      "description": "Energía consumida, intensidad por tonelada producida y participación de fuentes renovables.",
+      "tags": [
+        "energía",
+        "sostenibilidad",
+        "plantas"
+      ],
+      "dataAsOf": "2026-08-31",
+      "createdAt": "2026-05-14T08:00:00.000Z",
+      "updatedAt": "2026-09-16T09:30:00.000Z",
+      "htmlSha256": "e4ba010e549c6298ef39f8f512eeba8bba4fb442c9b79cb2056aba22a71ce1b0",
+      "htmlBytes": 32603
+    }
+  ]
+}

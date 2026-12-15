@@ -1,0 +1,30 @@
+{
+  "name": "dashboard-cliente",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Portal público de dashboards gestionado desde Claude Desktop mediante un servidor MCP.",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "build:content": "tsx scripts/build-content.ts",
+    "build:site": "npm run build:content && npm run build -w apps/web",
+    "build:mcp": "npm run build -w apps/mcp-server",
+    "build": "npm run build:site && npm run build:mcp",
+    "demo:generate": "tsx scripts/generate-demo-dashboards.ts",
+    "dev": "npm run build:content && npm run dev -w apps/web",
+    "preview": "npm run preview -w apps/web",
+    "typecheck": "tsc -p packages/core && tsc -p apps/web && tsc -p apps/mcp-server --noEmit && tsc -p scripts",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "smoke:mcp": "npm run smoke -w apps/mcp-server",
+    "audit:prod": "npm audit --omit=dev"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

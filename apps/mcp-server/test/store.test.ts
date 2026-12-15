@@ -1,0 +1,132 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdtemp, mkdir, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CatalogSchema } from "@dashboards/core";
+import { loadConfig } from "../src/config.js";
+import { parseDelimited, readSpreadsheet, resolveInside } from "../src/spreadsheet.js";
+import { DashboardStore, ValidationFailed, sha256 } from "../src/store.js";
+import { startFakeGitHub, type FakeGitHub } from "./fake-github.js";
+
+const HTML = (n = 1) => `<!doctype html><html><head><title>Demo ${n}</title></head><body><script>const DATA=[${n}];</script></body></html>`;
+
+let gh: FakeGitHub;
+let store: DashboardStore;
+
+function makeStore(extra: Record<string, string> = {}) {
+  const config = loadConfig({
+    GITHUB_TOKEN: gh.token,
+    GITHUB_REPO: `${gh.owner}/${gh.repo}`,
+    GITHUB_API_URL: gh.url,
+    SITE_URL: "https://demo-owner.github.io/dashboard-cliente/",
+    ...extra
+  } as NodeJS.ProcessEnv);
+  expect(config.problems).toEqual([]);
+  return new DashboardStore(config);
+}
+
+beforeEach(async () => {
+  gh = await startFakeGitHub({ "README.md": "hola" });
+  store = makeStore();
+});
+afterEach(async () => {
+  await gh.close();
+});
+
+describe("configuración", () => {
+  it("reporta problemas accionables y no lanza al arrancar", () => {
+    const c = loadConfig({ GITHUB_REPO: "malo", GITHUB_TOKEN: "${user_config.github_token}" } as NodeJS.ProcessEnv);
+    expect(c.problems.join(" ")).toMatch(/GITHUB_TOKEN/);
+    expect(c.problems.join(" ")).toMatch(/GITHUB_REPO/);
+  });
+  it("deriva la URL del sitio de GitHub Pages", () => {
+    const c = loadConfig({ GITHUB_TOKEN: "github_pat_abc", GITHUB_REPO: "SilveiraSoft/dashboard-cliente" } as NodeJS.ProcessEnv);
+    expect(c.siteUrl).toBe("https://silveirasoft.github.io/dashboard-cliente/");
+  });
+  it("rechaza APIs que no son https salvo localhost", () => {
+    const c = loadConfig({ GITHUB_TOKEN: "github_pat_abc", GITHUB_REPO: "a/b", GITHUB_API_URL: "http://evil.example" } as NodeJS.ProcessEnv);
+    expect(c.problems.join(" ")).toMatch(/https/);
+  });
+});
+
+describe("CRUD sobre GitHub", () => {
+  it("crea, lista, actualiza y elimina en commits atómicos", async () => {
+    const created = await store.create({ title: "Ventas Q4 2026", client: "Demo Gamma Retail", tags: ["ventas"], html: HTML(1), dataAsOf: "2026-11-30" });
+    expect(created.meta.slug).toBe("ventas-q4-2026");
+    expect(created.url).toBe("https://demo-owner.github.io/dashboard-cliente/#/d/ventas-q4-2026");
+    expect(gh.files().get("content/dashboards/ventas-q4-2026.html")).toBe(HTML(1));
+    const catalog = CatalogSchema.parse(JSON.parse(gh.files().get("content/catalog.json")!));
+    expect(catalog.dashboards[0]?.htmlSha256).toBe(sha256(HTML(1)));
+    expect(gh.commits()).toBe(1);
+
+    // mismo título -> slug único
+    const second = await store.create({ title: "Ventas Q4 2026", client: "Demo Gamma Retail", html: HTML(2) });
+    expect(second.meta.slug).toBe("ventas-q4-2026-2");
+
+    const updated = await store.update({ slug: "ventas-q4-2026", html: HTML(3), description: "Nueva" });
+    expect(updated.meta.description).toBe("Nueva");
+    expect(updated.meta.createdAt).toBe(created.meta.createdAt);
+    expect(gh.files().get("content/dashboards/ventas-q4-2026.html")).toBe(HTML(3));
+
+    await expect(store.update({ slug: "ventas-q4-2026" })).rejects.toThrow(/No hay cambios/);
+
+    const meta = await store.update({ slug: "ventas-q4-2026", dataAsOf: null });
+    expect(meta.meta.dataAsOf).toBeUndefined();
+
+    await store.remove("ventas-q4-2026-2");
+    expect(gh.files().has("content/dashboards/ventas-q4-2026-2.html")).toBe(false);
+    const after = await store.readCatalog();
+    expect(after.dashboards.map((d) => d.slug)).toEqual(["ventas-q4-2026"]);
+    expect(gh.files().get("README.md")).toBe("hola");
+  });
+
+  it("reintenta si la rama avanzó (sin perder el cambio concurrente)", async () => {
+    gh.raceOnce();
+    await store.create({ title: "Concurrencia", client: "Demo", html: HTML() });
+    expect(gh.files().get("README.md")).toBe("cambio concurrente");
+    expect(gh.files().has("content/dashboards/concurrencia.html")).toBe(true);
+  });
+
+  it("no publica HTML inseguro ni términos bloqueados", async () => {
+    await expect(store.create({ title: "X", client: "Demo", html: `<title>x</title><script src="https://evil.example/x.js"></script>` })).rejects.toBeInstanceOf(ValidationFailed);
+    const strict = makeStore({ BLOCKED_TERMS: "Empresa Real S.A." });
+    await expect(strict.create({ title: "Panel de empresa real s.a.", client: "Demo", html: HTML() })).rejects.toThrow(/término bloqueado/);
+    await expect(strict.create({ title: "Panel", client: "Demo", html: `<title>Empresa Real S.A.</title>` })).rejects.toThrow(/término bloqueado/);
+    expect(gh.commits()).toBe(0);
+  });
+
+  it("rechaza slugs duplicados explícitos y dashboards inexistentes", async () => {
+    await store.create({ title: "Uno", client: "Demo", html: HTML(), slug: "tablero-uno" });
+    await expect(store.create({ title: "Otro", client: "Demo", html: HTML(), slug: "tablero-uno" })).rejects.toThrow(/Ya existe/);
+    await expect(store.remove("no-existe")).rejects.toThrow(/No existe/);
+  });
+
+  it("informa un token inválido con un mensaje claro", async () => {
+    const bad = new DashboardStore(loadConfig({ GITHUB_TOKEN: "github_pat_wrong", GITHUB_REPO: `${gh.owner}/${gh.repo}`, GITHUB_API_URL: gh.url } as NodeJS.ProcessEnv));
+    await expect(bad.readCatalog()).rejects.toThrow(/401|token/);
+  });
+});
+
+describe("lectura de archivos de datos", () => {
+  it("parsea CSV con ; y comillas", () => {
+    expect(parseDelimited('mes;"región; norte";valor\n2026-01;"A ""x""";1,5\n')).toEqual([
+      ["mes", "región; norte", "valor"],
+      ["2026-01", 'A "x"', 1.5]
+    ]);
+  });
+  it("no permite salir de la carpeta de datos (.. ni enlaces simbólicos)", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "datos-"));
+    const outside = await mkdtemp(join(tmpdir(), "fuera-"));
+    await writeFile(join(outside, "secreto.csv"), "a,b\n1,2\n");
+    await mkdir(join(dir, "sub"));
+    await writeFile(join(dir, "sub", "ventas.csv"), "mes,total\n2026-01,10\n2026-02,12\n");
+    await symlink(join(outside, "secreto.csv"), join(dir, "link.csv"));
+    await expect(resolveInside(dir, "../" + outside.split("/").pop() + "/secreto.csv")).rejects.toThrow(/carpeta de datos|No existe/);
+    await expect(resolveInside(dir, join(outside, "secreto.csv"))).rejects.toThrow(/carpeta de datos/);
+    await expect(resolveInside(dir, "link.csv")).rejects.toThrow(/carpeta de datos/);
+    const r = await readSpreadsheet(dir, "sub/ventas.csv", { maxRows: 1 });
+    expect(r.previews[0]?.header).toEqual(["mes", "total"]);
+    expect(r.previews[0]?.rows).toEqual([["2026-01", 10]]);
+    expect(r.previews[0]?.truncated).toBe(true);
+  });
+});

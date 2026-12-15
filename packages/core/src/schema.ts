@@ -1,0 +1,100 @@
+/**
+ * Esquema del catálogo de dashboards.
+ *
+ * El catálogo (`content/catalog.json`) es la única fuente de verdad de los metadatos.
+ * Lo escriben el servidor MCP (mediante commits) y lo leen el build del sitio y el portal.
+ * Todo texto que llega aquí se trata como dato no confiable: el portal lo pinta con
+ * `textContent`, nunca con `innerHTML`.
+ */
+import * as z from "zod";
+
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAX_SLUG_LENGTH = 64;
+
+/** Caracteres de control (salvo tab/salto de línea) no tienen cabida en metadatos. */
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/;
+
+const safeText = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} no puede estar vacío`)
+    .max(max, `${label} admite como máximo ${max} caracteres`)
+    .refine((v) => !CONTROL_CHARS.test(v), `${label} contiene caracteres de control no permitidos`);
+
+export const SlugSchema = z
+  .string()
+  .min(3, "El slug necesita al menos 3 caracteres")
+  .max(MAX_SLUG_LENGTH, `El slug admite como máximo ${MAX_SLUG_LENGTH} caracteres`)
+  .regex(SLUG_PATTERN, "El slug solo admite minúsculas, números y guiones (ej. ventas-q4-2026)");
+
+/** Fecha ISO-8601 completa con zona (la que escribe el MCP). */
+export const IsoDateTimeSchema = z.iso.datetime({ offset: true });
+/** Fecha de corte de los datos, AAAA-MM-DD. */
+export const IsoDateSchema = z.iso.date();
+
+export const TagSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(24, "Cada etiqueta admite como máximo 24 caracteres")
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} _\-]*$/u, "Las etiquetas solo admiten letras, números, espacios, _ y -");
+
+export const DashboardMetaSchema = z.strictObject({
+  slug: SlugSchema,
+  title: safeText(120, "El título"),
+  client: safeText(80, "El cliente"),
+  description: z
+    .string()
+    .trim()
+    .max(400, "La descripción admite como máximo 400 caracteres")
+    .refine((v) => !CONTROL_CHARS.test(v), "La descripción contiene caracteres de control no permitidos")
+    .default(""),
+  tags: z.array(TagSchema).max(8, "Máximo 8 etiquetas").default([]),
+  /** Fecha de corte de los datos que muestra el dashboard (opcional). */
+  dataAsOf: IsoDateSchema.optional(),
+  createdAt: IsoDateTimeSchema,
+  updatedAt: IsoDateTimeSchema,
+  /** SHA-256 hex del HTML publicado: permite detectar cambios y verificar integridad. */
+  htmlSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  htmlBytes: z.number().int().positive()
+});
+
+export type DashboardMeta = z.infer<typeof DashboardMetaSchema>;
+
+export const CatalogSchema = z
+  .strictObject({
+    version: z.literal(1),
+    updatedAt: IsoDateTimeSchema,
+    dashboards: z.array(DashboardMetaSchema).max(500)
+  })
+  .superRefine((catalog, ctx) => {
+    const seen = new Set<string>();
+    for (const [i, d] of catalog.dashboards.entries()) {
+      if (seen.has(d.slug)) {
+        ctx.addIssue({ code: "custom", message: `Slug duplicado: ${d.slug}`, path: ["dashboards", i, "slug"] });
+      }
+      seen.add(d.slug);
+    }
+  });
+
+export type Catalog = z.infer<typeof CatalogSchema>;
+
+/** Lo que el portal recibe: el catálogo publicado (mismos campos). */
+export type PublicCatalog = Catalog;
+
+export function emptyCatalog(now = new Date()): Catalog {
+  return { version: 1, updatedAt: now.toISOString(), dashboards: [] };
+}
+
+/** Rutas dentro del repositorio. Se usan en el build y en el MCP. */
+export const REPO_PATHS = {
+  catalog: "content/catalog.json",
+  dashboardHtml: (slug: string) => `content/dashboards/${slug}.html`
+} as const;
+
+/** Rutas publicadas en el sitio (relativas a la base del sitio). */
+export const SITE_PATHS = {
+  catalog: "data/catalog.json",
+  dashboard: (slug: string) => `data/d/${slug}.json`
+} as const;

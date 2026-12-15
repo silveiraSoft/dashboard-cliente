@@ -1,0 +1,102 @@
+/**
+ * Prueba de humo: arranca el servidor COMPILADO (dist/index.js) por stdio, contra un GitHub
+ * falso local, y recorre el flujo completo como lo haría Claude Desktop.
+ * Uso: npm run build && npm run smoke
+ */
+import { strict as assert } from "node:assert";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/client";
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { startFakeGitHub } from "../test/fake-github.js";
+
+const gh = await startFakeGitHub({ "README.md": "x" });
+const dataDir = await mkdtemp(join(tmpdir(), "datos-"));
+await writeFile(join(dataDir, "ventas.csv"), "mes;canal;ventas\n2026-10;Tiendas;100\n2026-11;Tiendas;120\n");
+
+const client = new Client({ name: "smoke-test", version: "1.0.0" });
+await client.connect(
+  new StdioClientTransport({
+    command: "node",
+    args: ["dist/index.js"],
+    env: {
+      ...getDefaultEnvironment(),
+      GITHUB_TOKEN: gh.token,
+      GITHUB_REPO: `${gh.owner}/${gh.repo}`,
+      GITHUB_API_URL: gh.url,
+      DASHBOARDS_DATA_DIR: dataDir,
+      BLOCKED_TERMS: "Empresa Real"
+    }
+  })
+);
+
+const call = async (name: string, args: Record<string, unknown> = {}) => {
+  const r = await client.callTool({ name, arguments: args });
+  const text = (r.content as Array<{ type: string; text?: string }>).map((c) => c.text ?? "").join("\n");
+  return { ...r, text };
+};
+
+const { tools } = await client.listTools();
+const names = tools.map((t) => t.name).sort();
+assert.deepEqual(names, [
+  "dashboards_create",
+  "dashboards_delete",
+  "dashboards_get",
+  "dashboards_get_authoring_guide",
+  "dashboards_list",
+  "dashboards_list_clients",
+  "dashboards_list_data_files",
+  "dashboards_publish_status",
+  "dashboards_read_spreadsheet",
+  "dashboards_update",
+  "dashboards_validate_html"
+]);
+for (const t of tools) assert.ok(t.annotations, `${t.name} sin annotations`);
+
+const html = `<!doctype html><html><head><title>Ventas</title></head><body><h1>Ventas</h1><script>const D=[1,2];</script></body></html>`;
+
+let r = await call("dashboards_get_authoring_guide");
+assert.match(r.text, /Reglas técnicas/);
+
+r = await call("dashboards_validate_html", { html: `<title>x</title><iframe src="https://x.example"></iframe>` });
+assert.match(r.text, /No se puede publicar/);
+
+r = await call("dashboards_read_spreadsheet", { path: "ventas.csv" });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /Tiendas/);
+
+r = await call("dashboards_read_spreadsheet", { path: "../../etc/passwd" });
+assert.equal(r.isError, true);
+
+r = await call("dashboards_create", { title: "Ventas por canal", client: "Demo Gamma Retail", tags: ["ventas"], data_as_of: "2026-11-30", html });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /ventas-por-canal/);
+
+r = await call("dashboards_create", { title: "Panel Empresa Real", client: "Demo", html });
+assert.equal(r.isError, true, "debe bloquear términos configurados");
+
+r = await call("dashboards_list", { client: "demo gamma retail", response_format: "json" });
+assert.equal((r.structuredContent as { total: number }).total, 1);
+
+r = await call("dashboards_update", { slug: "ventas-por-canal", html: html.replace("[1,2]", "[3,4]") });
+assert.ok(!r.isError, r.text);
+
+r = await call("dashboards_get", { slug: "ventas-por-canal", include_html: true });
+assert.match(r.text, /\[3,4\]/);
+
+r = await call("dashboards_delete", { slug: "ventas-por-canal", confirm_slug: "otro" });
+assert.equal(r.isError, true, "confirmación incorrecta debe fallar");
+
+r = await call("dashboards_delete", { slug: "ventas-por-canal", confirm_slug: "ventas-por-canal" });
+assert.ok(!r.isError, r.text);
+
+r = await call("dashboards_publish_status");
+assert.match(r.text, /publicado/);
+
+r = await call("dashboards_list", { limit: 0 });
+assert.equal(r.isError, true, "argumentos inválidos deben rechazarse");
+
+await client.close();
+await gh.close();
+console.error(`✔ Smoke test OK (${names.length} herramientas, ${gh.commits()} commits simulados)`);

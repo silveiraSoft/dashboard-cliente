@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operación de flota · Demo Beta Logística</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --page: #f7f8f9;
+  --ink: #191919;
+  --ink-2: #444b52;
+  --muted: #666666;
+  --grid: #e7e7e7;
+  --base: #c2c2c2;
+  --ring: rgba(11, 11, 11, 0.1);
+  --good: #006c10;
+  --bad: #b3261e;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #191919; --panel: #191919; --page: #111214;
+    --ink: #efefef; --ink-2: #c9c9c9; --muted: #9c9c9c;
+    --grid: #303030; --base: #474747; --ring: rgba(255, 255, 255, 0.1);
+    --good: #53c556; --bad: #f2a49f;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#root { max-width: 1180px; margin: 0 auto; padding: 24px 24px 40px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.client { margin: 0; color: var(--muted); font-weight: 500; }
+h1 { margin: 2px 0 6px; font-size: 26px; line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; }
+.lede { margin: 0; color: var(--ink-2); max-width: 70ch; }
+.demo-badge { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--base); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 20px 0 6px; padding: 12px; background: var(--panel); border: 1px solid var(--ring); border-radius: 10px; }
+.controls label { font-weight: 500; color: var(--ink-2); }
+select, .ghost { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--base); border-radius: 6px; padding: 7px 10px; min-height: 36px; }
+.ghost { cursor: pointer; }
+.ghost:hover { border-color: var(--ink-2); }
+.controls .ghost { margin-left: auto; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.period { margin: 6px 0 16px; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.kpi { background: var(--panel); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
+.kpi__label { margin: 0; color: var(--ink-2); font-weight: 500; }
+.kpi__value { margin: 4px 0 2px; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+.kpi__alt { margin: 0 0 4px; color: var(--ink-2); font-size: 13px; }
+.kpi__delta { margin: 0; font-size: 12.5px; color: var(--muted); }
+.kpi__delta.is-good { color: var(--good); }
+.kpi__delta.is-bad { color: var(--bad); }
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.panel--wide { grid-column: 1 / -1; }
+.panel__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.panel h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.panel__head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+svg { width: 100%; height: auto; display: block; overflow: visible; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.base { stroke: var(--base); stroke-width: 1; }
+.axis { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.enddot { stroke: var(--panel); stroke-width: 2; }
+.endlabel { fill: var(--ink-2); font-size: 12px; }
+.cross { stroke: var(--base); stroke-width: 1; stroke-dasharray: 3 3; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; color: var(--ink-2); font-size: 13px; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend li::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; padding: 2px 0; }
+.bar.is-dim { opacity: 0.35; }
+.bar__name { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar__track { height: 16px; background: transparent; }
+.bar__fill { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.bar__value { font-variant-numeric: tabular-nums; color: var(--ink); min-width: 64px; text-align: right; }
+table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.data th, .data td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--grid); }
+.data th:first-child, .data tbody th { text-align: left; font-weight: 500; }
+.data thead th { color: var(--ink-2); font-weight: 600; border-bottom-color: var(--base); }
+.data thead button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.panel__table { max-height: 320px; overflow: auto; }
+.tip { position: fixed; z-index: 10; display: none; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--ink); color: var(--bg); border-radius: 6px; font-size: 12px; pointer-events: none; max-width: 280px; }
+.tip strong { font-size: 13px; }
+.foot { margin-top: 20px; color: var(--muted); font-size: 12.5px; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  #root { padding: 16px; }
+  .panels { grid-template-columns: 1fr; }
+  .controls .ghost { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<main id="root"></main>
+<script>window.SPEC = {"slug":"operacion-de-flota","title":"Operación de flota","client":"Demo Beta Logística","description":"Distancia recorrida, consumo de combustible y entregas a tiempo por región. Unidades métricas con su equivalente imperial.","dataAsOf":"2026-11-30","source":"Datos sintéticos generados para demostración","dimensionLabel":"Región","allLabel":"Todas las regiones","segments":["Norte","Centro","Sur","Costa","Andina"],"measures":{"km":{"label":"Distancia recorrida","format":"km","agg":"sum"},"litros":{"label":"Combustible","format":"liters","agg":"sum","higherIsBetter":false},"atiempo":{"label":"Entregas a tiempo","format":"pct","agg":"avg","zeroBase":false},"entregas":{"label":"Entregas","format":"int","agg":"sum"}},"kpis":[{"measure":"km"},{"measure":"litros"},{"measure":"atiempo"},{"measure":"entregas"}],"line":{"measure":"atiempo","title":"Entregas a tiempo","subtitle":"Porcentaje mensual por región","maxSeries":5},"bars":{"measure":"km","title":"Distancia por región","subtitle":"Kilómetros del periodo (millas entre paréntesis)"},"table":{"title":"Resumen por región","subtitle":"Haz clic en un encabezado para ordenar","measures":["entregas","atiempo","km","litros"]},"defaultMonths":12,"months":["2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"rows":[{"m":"2024-12","s":"Norte","v":{"km":513237.51,"litros":171011.51,"atiempo":91.07,"entregas":23126.17}},{"m":"2024-12","s":"Centro","v":{"km":630502.57,"litros":203752.02,"atiempo":93.09,"entregas":37306.56}},{"m":"2024-12","s":"Sur","v":{"km":381671.03,"litros":134595.31,"atiempo":90.42,"entregas":19694.64}},{"m":"2024-12","s":"Costa","v":{"km":360134.15,"litros":112151.87,"atiempo":91.23,"entregas":18404.32}},{"m":"2024-12","s":"Andina","v":{"km":250313.85,"litros":94420.66,"atiempo":89.2,"entregas":11537.26}},{"m":"2025-01","s":"Norte","v":{"km":508214.64,"litros":177499.75,"atiempo":92.22,"entregas":25726.29}},{"m":"2025-01","s":"Centro","v":{"km":644677.68,"litros":201748.14,"atiempo":94.96,"entregas":39586.58}},{"m":"2025-01","s":"Sur","v":{"km":382032.37,"litros":129519.59,"atiempo":90.57,"entregas":20518.58}},{"m":"2025-01","s":"Costa","v":{"km":360234.71,"litros":117773.87,"atiempo":92.23,"entregas":17304.88}},{"m":"2025-01","s":"Andina","v":{"km":250277.38,"litros":91086.41,"atiempo":89.71,"entregas":11624.78}},{"m":"2025-02","s":"Norte","v":{"km":511298.68,"litros":169139.93,"atiempo":92.12,"entregas":26728.09}},{"m":"2025-02","s":"Centro","v":{"km":691166.75,"litros":208509.95,"atiempo":95.77,"entregas":41642.03}},{"m":"2025-02","s":"Sur","v":{"km":416069.15,"litros":129034.46,"atiempo":90.4,"entregas":19650.06}},{"m":"2025-02","s":"Costa","v":{"km":348590.76,"litros":110887.8,"atiempo":91.62,"entregas":17092.56}},{"m":"2025-02","s":"Andina","v":{"km":258142.96,"litros":88367.22,"atiempo":88.92,"entregas":11123.16}},{"m":"2025-03","s":"Norte","v":{"km":518986.11,"litros":184017.27,"atiempo":94.38,"entregas":26397.65}},{"m":"2025-03","s":"Centro","v":{"km":649691.66,"litros":214846.85,"atiempo":94,"entregas":41037.65}},{"m":"2025-03","s":"Sur","v":{"km":395262.27,"litros":137913.07,"atiempo":88.61,"entregas":20091.59}},{"m":"2025-03","s":"Costa","v":{"km":333613.83,"litros":98498.82,"atiempo":90.17,"entregas":15483.38}},{"m":"2025-03","s":"Andina","v":{"km":241389.73,"litros":78747.2,"atiempo":87.77,"entregas":10468.19}},{"m":"2025-04","s":"Norte","v":{"km":528451.94,"litros":177154.5,"atiempo":93.9,"entregas":25407.9}},{"m":"2025-04","s":"Centro","v":{"km":667037.83,"litros":210741.32,"atiempo":95.26,"entregas":38424.7}},{"m":"2025-04","s":"Sur","v":{"km":359085.88,"litros":122366.44,"atiempo":90.48,"entregas":18237.45}},{"m":"2025-04","s":"Costa","v":{"km":335512.13,"litros":99228.29,"atiempo":88.56,"entregas":15392.91}},{"m":"2025-04","s":"Andina","v":{"km":226393.58,"litros":76887.18,"atiempo":85.91,"entregas":9361.93}},{"m":"2025-05","s":"Norte","v":{"km":525375.2,"litros":179469.28,"atiempo":93,"entregas":24713.81}},{"m":"2025-05","s":"Centro","v":{"km":619243.76,"litros":187687.51,"atiempo":92.81,"entregas":36026.61}},{"m":"2025-05","s":"Sur","v":{"km":352493.17,"litros":118555.16,"atiempo":88.36,"entregas":17649.39}},{"m":"2025-05","s":"Costa","v":{"km":316349.01,"litros":96210.49,"atiempo":88.35,"entregas":15103.64}},{"m":"2025-05","s":"Andina","v":{"km":220491.9,"litros":83582.06,"atiempo":85.29,"entregas":9621.41}},{"m":"2025-06","s":"Norte","v":{"km":522847.76,"litros":175286.47,"atiempo":92.74,"entregas":23904.24}},{"m":"2025-06","s":"Centro","v":{"km":612255.88,"litros":185746.21,"atiempo":92.3,"entregas":34194.22}},{"m":"2025-06","s":"Sur","v":{"km":349384.37,"litros":121167.97,"atiempo":88.65,"entregas":15922.46}},{"m":"2025-06","s":"Costa","v":{"km":307538.27,"litros":97972.42,"atiempo":89.82,"entregas":14698.33}},{"m":"2025-06","s":"Andina","v":{"km":241054.88,"litros":78508.07,"atiempo":86.44,"entregas":9364.15}},{"m":"2025-07","s":"Norte","v":{"km":464282.45,"litros":160449.45,"atiempo":90.29,"entregas":22771.53}},{"m":"2025-07","s":"Centro","v":{"km":604133.16,"litros":171879.57,"atiempo":93.04,"entregas":33333.26}},{"m":"2025-07","s":"Sur","v":{"km":361084.88,"litros":119219.35,"atiempo":86.38,"entregas":16830.13}},{"m":"2025-07","s":"Costa","v":{"km":319252.39,"litros":93417.38,"atiempo":90.64,"entregas":14882.35}},{"m":"2025-07","s":"Andina","v":{"km":244890.57,"litros":83030.73,"atiempo":86.18,"entregas":9977.1}},{"m":"2025-08","s":"Norte","v":{"km":491366.47,"litros":157000.95,"atiempo":92.14,"entregas":22451.52}},{"m":"2025-08","s":"Centro","v":{"km":600913.32,"litros":186815.45,"atiempo":91.45,"entregas":33344.13}},{"m":"2025-08","s":"Sur","v":{"km":350684.02,"litros":118154.96,"atiempo":88.41,"entregas":17450.06}},{"m":"2025-08","s":"Costa","v":{"km":336854.67,"litros":98240.87,"atiempo":91.53,"entregas":15861.3}},{"m":"2025-08","s":"Andina","v":{"km":246023.99,"litros":90148.29,"atiempo":88.42,"entregas":11192.85}},{"m":"2025-09","s":"Norte","v":{"km":492204.46,"litros":144240.01,"atiempo":89.79,"entregas":20627.79}},{"m":"2025-09","s":"Centro","v":{"km":606760.99,"litros":181156.93,"atiempo":93.35,"entregas":34715.83}},{"m":"2025-09","s":"Sur","v":{"km":368439.23,"litros":118451.69,"atiempo":88.05,"entregas":17288.64}},{"m":"2025-09","s":"Costa","v":{"km":345424.63,"litros":105758.51,"atiempo":90.23,"entregas":17116.71}},{"m":"2025-09","s":"Andina","v":{"km":263582.97,"litros":94685.24,"atiempo":90.48,"entregas":12040.98}},{"m":"2025-10","s":"Norte","v":{"km":496195.42,"litros":160445.75,"atiempo":89.67,"entregas":22644.84}},{"m":"2025-10","s":"Centro","v":{"km":606486.21,"litros":185228.77,"atiempo":92.07,"entregas":34761.14}},{"m":"2025-10","s":"Sur","v":{"km":381502.7,"litros":128095.97,"atiempo":88.2,"entregas":19315.22}},{"m":"2025-10","s":"Costa","v":{"km":370113.32,"litros":104263.84,"atiempo":93.15,"entregas":17756.57}},{"m":"2025-10","s":"Andina","v":{"km":261222.31,"litros":96639.69,"atiempo":88.86,"entregas":12707.76}},{"m":"2025-11","s":"Norte","v":{"km":513608.68,"litros":164557.19,"atiempo":90.47,"entregas":22045.31}},{"m":"2025-11","s":"Centro","v":{"km":629564.66,"litros":197725.76,"atiempo":93.72,"entregas":38515.7}},{"m":"2025-11","s":"Sur","v":{"km":407381.99,"litros":128423.56,"atiempo":90.59,"entregas":19101.34}},{"m":"2025-11","s":"Costa","v":{"km":361265.38,"litros":113765.94,"atiempo":91.32,"entregas":18133.33}},{"m":"2025-11","s":"Andina","v":{"km":277712.09,"litros":98905.89,"atiempo":89.01,"entregas":12174.11}},{"m":"2025-12","s":"Norte","v":{"km":541203.27,"litros":165382.91,"atiempo":91.88,"entregas":25744.42}},{"m":"2025-12","s":"Centro","v":{"km":637713.75,"litros":205017.07,"atiempo":94.82,"entregas":38931.99}},{"m":"2025-12","s":"Sur","v":{"km":402179.85,"litros":130149.49,"atiempo":91.69,"entregas":21278.07}},{"m":"2025-12","s":"Costa","v":{"km":368130.89,"litros":114803.49,"atiempo":93.82,"entregas":19333.89}},{"m":"2025-12","s":"Andina","v":{"km":276936.82,"litros":96901.73,"atiempo":90.14,"entregas":12866.41}},{"m":"2026-01","s":"Norte","v":{"km":556614.34,"litros":183820.5,"atiempo":92.41,"entregas":25964.33}},{"m":"2026-01","s":"Centro","v":{"km":702946.34,"litros":215456.07,"atiempo":95.61,"entregas":40570.91}},{"m":"2026-01","s":"Sur","v":{"km":403435.03,"litros":135819.99,"atiempo":92.63,"entregas":21623.63}},{"m":"2026-01","s":"Costa","v":{"km":383805.29,"litros":116927.45,"atiempo":92.75,"entregas":18300.71}},{"m":"2026-01","s":"Andina","v":{"km":262455.3,"litros":92278.95,"atiempo":89.65,"entregas":11409.73}},{"m":"2026-02","s":"Norte","v":{"km":538731.41,"litros":177032.56,"atiempo":93.96,"entregas":26400.39}},{"m":"2026-02","s":"Centro","v":{"km":714708.48,"litros":216329.04,"atiempo":96.81,"entregas":44110.77}},{"m":"2026-02","s":"Sur","v":{"km":428155.57,"litros":133485.62,"atiempo":90.4,"entregas":21106.46}},{"m":"2026-02","s":"Costa","v":{"km":350195.99,"litros":105780.9,"atiempo":92.03,"entregas":17785.77}},{"m":"2026-02","s":"Andina","v":{"km":255548.78,"litros":90932.34,"atiempo":87.85,"entregas":10805.98}},{"m":"2026-03","s":"Norte","v":{"km":559728.9,"litros":185049.73,"atiempo":93.79,"entregas":29192.85}},{"m":"2026-03","s":"Centro","v":{"km":686387.32,"litros":211905.34,"atiempo":94.35,"entregas":43430.64}},{"m":"2026-03","s":"Sur","v":{"km":390030.01,"litros":141968.73,"atiempo":89.61,"entregas":19513.53}},{"m":"2026-03","s":"Costa","v":{"km":335600.1,"litros":110606.18,"atiempo":90.39,"entregas":17348.37}},{"m":"2026-03","s":"Andina","v":{"km":258770.84,"litros":90694.51,"atiempo":89.07,"entregas":10243.12}},{"m":"2026-04","s":"Norte","v":{"km":551115.33,"litros":185445.36,"atiempo":95.05,"entregas":26259.44}},{"m":"2026-04","s":"Centro","v":{"km":674655.97,"litros":194250.35,"atiempo":94.14,"entregas":39621.5}},{"m":"2026-04","s":"Sur","v":{"km":378900.62,"litros":122704.82,"atiempo":88.82,"entregas":19542.32}},{"m":"2026-04","s":"Costa","v":{"km":332567.33,"litros":99992.87,"atiempo":89.5,"entregas":16216.26}},{"m":"2026-04","s":"Andina","v":{"km":239374.2,"litros":83275.88,"atiempo":86.62,"entregas":10124.26}},{"m":"2026-05","s":"Norte","v":{"km":543813.53,"litros":168632,"atiempo":92.92,"entregas":27155.64}},{"m":"2026-05","s":"Centro","v":{"km":643881.92,"litros":206946.66,"atiempo":95.31,"entregas":40738}},{"m":"2026-05","s":"Sur","v":{"km":378891.19,"litros":125808.02,"atiempo":89.81,"entregas":18537.12}},{"m":"2026-05","s":"Costa","v":{"km":337596.21,"litros":101535.48,"atiempo":90.96,"entregas":15746.69}},{"m":"2026-05","s":"Andina","v":{"km":252441.01,"litros":80271.91,"atiempo":87.08,"entregas":9766.1}},{"m":"2026-06","s":"Norte","v":{"km":506420.98,"litros":172686.27,"atiempo":92.38,"entregas":26146.73}},{"m":"2026-06","s":"Centro","v":{"km":647422.79,"litros":181635.26,"atiempo":94.43,"entregas":35487.49}},{"m":"2026-06","s":"Sur","v":{"km":384918.8,"litros":125179.06,"atiempo":89.38,"entregas":18340.32}},{"m":"2026-06","s":"Costa","v":{"km":327533.67,"litros":94167.33,"atiempo":89.15,"entregas":15074.74}},{"m":"2026-06","s":"Andina","v":{"km":255363.04,"litros":80631.64,"atiempo":88.47,"entregas":9931.05}},{"m":"2026-07","s":"Norte","v":{"km":493773.89,"litros":164794.27,"atiempo":93.23,"entregas":23103.53}},{"m":"2026-07","s":"Centro","v":{"km":641724.46,"litros":182158.33,"atiempo":94.33,"entregas":33488.35}},{"m":"2026-07","s":"Sur","v":{"km":376417.43,"litros":117722.23,"atiempo":87.77,"entregas":17685.19}},{"m":"2026-07","s":"Costa","v":{"km":331915.96,"litros":95335.5,"atiempo":91.3,"entregas":15651.56}},{"m":"2026-07","s":"Andina","v":{"km":267399.45,"litros":89854.38,"atiempo":89.06,"entregas":11187.02}},{"m":"2026-08","s":"Norte","v":{"km":492964.82,"litros":149856.13,"atiempo":91.6,"entregas":22545.83}},{"m":"2026-08","s":"Centro","v":{"km":605764.35,"litros":174318.41,"atiempo":92.52,"entregas":36191.96}},{"m":"2026-08","s":"Sur","v":{"km":368706.81,"litros":123391.93,"atiempo":88.98,"entregas":17373.59}},{"m":"2026-08","s":"Costa","v":{"km":327255.9,"litros":103455.52,"atiempo":90.21,"entregas":16250.61}},{"m":"2026-08","s":"Andina","v":{"km":270210.24,"litros":95688.34,"atiempo":89.18,"entregas":12167.74}},{"m":"2026-09","s":"Norte","v":{"km":495911.03,"litros":165587.84,"atiempo":90.97,"entregas":23597.88}},{"m":"2026-09","s":"Centro","v":{"km":633317.27,"litros":177073.74,"atiempo":92.82,"entregas":34509.38}},{"m":"2026-09","s":"Sur","v":{"km":400323.29,"litros":129776.43,"atiempo":89.43,"entregas":18127.88}},{"m":"2026-09","s":"Costa","v":{"km":362960.96,"litros":112170.81,"atiempo":92.31,"entregas":16630.25}},{"m":"2026-09","s":"Andina","v":{"km":281925.52,"litros":94659.57,"atiempo":91.37,"entregas":12669.78}},{"m":"2026-10","s":"Norte","v":{"km":521704.22,"litros":167550.15,"atiempo":92.96,"entregas":23999.44}},{"m":"2026-10","s":"Centro","v":{"km":657353.66,"litros":189071.73,"atiempo":94.58,"entregas":36003.93}},{"m":"2026-10","s":"Sur","v":{"km":414900.25,"litros":129534.67,"atiempo":91.89,"entregas":20042.51}},{"m":"2026-10","s":"Costa","v":{"km":365671.61,"litros":105956.78,"atiempo":93.77,"entregas":17844.89}},{"m":"2026-10","s":"Andina","v":{"km":299000.33,"litros":94092.25,"atiempo":89.53,"entregas":13553.73}},{"m":"2026-11","s":"Norte","v":{"km":495962.53,"litros":170169.65,"atiempo":93.43,"entregas":23693.21}},{"m":"2026-11","s":"Centro","v":{"km":685261.74,"litros":207291.44,"atiempo":95.78,"entregas":38165.03}},{"m":"2026-11","s":"Sur","v":{"km":435866.78,"litros":133547.78,"atiempo":92.55,"entregas":22011.92}},{"m":"2026-11","s":"Costa","v":{"km":398257.35,"litros":114531.05,"atiempo":92.37,"entregas":18824.28}},{"m":"2026-11","s":"Andina","v":{"km":291045.68,"litros":96214.54,"atiempo":90.87,"entregas":13743.34}}]};</script>
+<script>
+/* Runtime de los dashboards de demostración: SVG + JS sin dependencias externas.
+ * Lee window.SPEC (incrustado en el HTML) y pinta KPIs, una línea de tendencia,
+ * barras por segmento y una tabla, con filtros de segmento y periodo.
+ * Todos los datos son FICTICIOS y se generan con una semilla fija. */
+(function () {
+  "use strict";
+  var S = window.SPEC;
+  var NS = "http://www.w3.org/2000/svg";
+  var nf0 = new Intl.NumberFormat("es", { maximumFractionDigits: 0 });
+  var nf1 = new Intl.NumberFormat("es", { maximumFractionDigits: 1 });
+  var cf = new Intl.NumberFormat("es", { notation: "compact", maximumFractionDigits: 1 });
+  var mf = new Intl.DateTimeFormat("es", { month: "short", year: "2-digit", timeZone: "UTC" });
+
+  var state = { segment: "", months: S.defaultMonths || 12 };
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function sv(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs || {}) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  /* ---------- Formatos (incluye equivalencias métricas/imperiales) ---------- */
+  function fmt(v, kind, long) {
+    switch (kind) {
+      case "money": return "US$ " + (long ? nf0.format(v) : cf.format(v));
+      case "pct": return nf1.format(v) + " %";
+      case "pts": return nf1.format(v);
+      case "km": return (long ? nf0.format(v) : cf.format(v)) + " km (" + cf.format(v * 0.621371) + " mi)";
+      case "liters": return (long ? nf0.format(v) : cf.format(v)) + " L (" + cf.format(v * 0.264172) + " gal)";
+      case "kg": return (long ? nf0.format(v) : cf.format(v)) + " kg (" + cf.format(v * 2.20462) + " lb)";
+      case "mwh": return nf1.format(v) + " MWh";
+      case "days": return nf1.format(v) + " días";
+      default: return long ? nf0.format(v) : cf.format(v);
+    }
+  }
+  /** Valor principal y equivalencia (imperial) por separado, para las tarjetas KPI. */
+  function fmtParts(v, kind) {
+    switch (kind) {
+      case "km": return [cf.format(v) + " km", cf.format(v * 0.621371) + " mi"];
+      case "liters": return [cf.format(v) + " L", cf.format(v * 0.264172) + " gal"];
+      case "kg": return [cf.format(v) + " kg", cf.format(v * 2.20462) + " lb"];
+      default: return [fmt(v, kind), null];
+    }
+  }
+  function axisFmt(v, kind) {
+    if (kind === "pct") return nf0.format(v) + " %";
+    if (kind === "money") return "$" + cf.format(v);
+    if (kind === "pts" || kind === "days" || kind === "mwh") return nf1.format(v);
+    return cf.format(v);
+  }
+
+  /* ---------- Agregación ---------- */
+  var months = S.months; // ["2026-01", ...]
+  function selMonths() { return months.slice(-state.months); }
+  function prevMonths() { return months.slice(-2 * state.months, -state.months); }
+  function rowsFor(ms, seg) {
+    return S.rows.filter(function (r) {
+      return ms.indexOf(r.m) >= 0 && (!seg || r.s === seg);
+    });
+  }
+  function agg(rows, measure) {
+    var m = S.measures[measure];
+    if (!rows.length) return null;
+    var vals = rows.map(function (r) { return r.v[measure]; });
+    if (m.agg === "avg") {
+      if (m.weight) {
+        var wsum = 0, tot = 0;
+        rows.forEach(function (r) { wsum += r.v[measure] * r.v[m.weight]; tot += r.v[m.weight]; });
+        return tot ? wsum / tot : null;
+      }
+      return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+    }
+    return vals.reduce(function (a, b) { return a + b; }, 0);
+  }
+
+  /* ---------- Tooltip compartido ---------- */
+  var tip = el("div", { class: "tip", role: "tooltip" });
+  function showTip(html, x, y) {
+    tip.replaceChildren();
+    html.forEach(function (line, i) { tip.appendChild(el(i === 0 ? "strong" : "span", { text: line })); });
+    tip.style.display = "flex";
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.min(Math.max(8, x + 14), window.innerWidth - w - 8);
+    var top = y - h - 12 < 8 ? y + 16 : y - h - 12;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  /* ---------- KPIs ---------- */
+  function renderKpis(box) {
+    box.replaceChildren();
+    S.kpis.forEach(function (k) {
+      var m = S.measures[k.measure];
+      var cur = agg(rowsFor(selMonths(), state.segment), k.measure);
+      var prev = agg(rowsFor(prevMonths(), state.segment), k.measure);
+      var delta = prev ? ((cur - prev) / Math.abs(prev)) * 100 : null;
+      var good = delta === null ? null : (m.higherIsBetter === false ? delta < 0 : delta > 0);
+      var tile = el("div", { class: "kpi" }, [
+        el("p", { class: "kpi__label", text: k.label || m.label }),
+        el("p", { class: "kpi__value", text: cur === null ? "—" : fmtParts(cur, m.format)[0] }),
+        cur !== null && fmtParts(cur, m.format)[1] ? el("p", { class: "kpi__alt", text: "Equivale a " + fmtParts(cur, m.format)[1] }) : null,
+        delta === null
+          ? el("p", { class: "kpi__delta", text: "Sin periodo anterior para comparar" })
+          : el("p", { class: "kpi__delta " + (good ? "is-good" : "is-bad") }, [
+              el("span", { "aria-hidden": "true", text: delta >= 0 ? "▲ " : "▼ " }),
+              el("span", { text: (delta >= 0 ? "+" : "") + nf1.format(delta) + " % vs. los " + state.months + " meses anteriores" })
+            ])
+      ]);
+      box.appendChild(tile);
+    });
+  }
+
+  /* ---------- Línea (tendencia mensual) ---------- */
+  function renderLine(box, tableBox) {
+    box.replaceChildren();
+    var measure = S.line.measure, m = S.measures[measure];
+    var ms = selMonths();
+    var segs = state.segment ? [state.segment] : S.segments.slice(0, S.line.maxSeries || 4);
+    var series = segs.map(function (s) {
+      return { name: s, color: "var(--s" + (S.segments.indexOf(s) + 1) + ")", values: ms.map(function (mo) { return agg(rowsFor([mo], s), measure); }) };
+    });
+    var W = Math.max(320, Math.round(box.clientWidth || 720)), H = 280, L = 56, R = W < 480 ? 84 : 110, T = 16, B = 30;
+    var all = [];
+    series.forEach(function (s) { all = all.concat(s.values); });
+    var max = Math.max.apply(null, all), min = Math.min.apply(null, all);
+    var lo = m.format === "pct" || m.zeroBase === false ? Math.max(0, min - (max - min) * 0.25) : 0;
+    var hi = max + (max - lo) * 0.08;
+    var x = function (i) { return L + (ms.length === 1 ? 0 : (i / (ms.length - 1)) * (W - L - R)); };
+    var y = function (v) { return T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B); };
+    var svgEl = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": S.line.title });
+    for (var g = 0; g <= 4; g++) {
+      var gv = lo + ((hi - lo) * g) / 4, gy = y(gv);
+      svgEl.appendChild(sv("line", { x1: L, x2: W - R, y1: gy, y2: gy, class: g === 0 ? "base" : "grid" }));
+      var t = sv("text", { x: L - 8, y: gy + 4, class: "axis", "text-anchor": "end" });
+      t.textContent = axisFmt(gv, m.format);
+      svgEl.appendChild(t);
+    }
+    var step = Math.ceil(ms.length / 6);
+    ms.forEach(function (mo, i) {
+      if (i % step !== 0 && i !== ms.length - 1) return;
+      var t = sv("text", { x: x(i), y: H - 8, class: "axis", "text-anchor": "middle" });
+      t.textContent = mf.format(new Date(mo + "-01T00:00:00Z"));
+      svgEl.appendChild(t);
+    });
+    var ends = series.map(function (s) { return { s: s, y: y(s.values[s.values.length - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+    for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
+    var labelY = {};
+    ends.forEach(function (e) { labelY[e.s.name] = e.y; });
+    series.forEach(function (s) {
+      var d = s.values.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
+      svgEl.appendChild(sv("path", { d: d, class: "line", style: "stroke:" + s.color }));
+      var ly = labelY[s.name];
+      var lab = sv("text", { x: W - R + 8, y: ly + 4, class: "endlabel" });
+      lab.textContent = s.name;
+      svgEl.appendChild(lab);
+      svgEl.appendChild(sv("circle", { cx: x(s.values.length - 1), cy: y(s.values[s.values.length - 1]), r: 4, class: "enddot", style: "fill:" + s.color }));
+    });
+    // Capa de hover: línea vertical + tooltip con todas las series del mes
+    var cross = sv("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "cross", visibility: "hidden" });
+    svgEl.appendChild(cross);
+    var hit = sv("rect", { x: L - 10, y: T, width: W - L - R + 20, height: H - T - B, fill: "transparent" });
+    hit.addEventListener("pointermove", function (ev) {
+      var r = svgEl.getBoundingClientRect();
+      var px = ((ev.clientX - r.left) / r.width) * W;
+      var i = Math.round(((px - L) / (W - L - R)) * (ms.length - 1));
+      i = Math.max(0, Math.min(ms.length - 1, i));
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+      var lines = [mf.format(new Date(ms[i] + "-01T00:00:00Z"))];
+      series.forEach(function (s) { lines.push(s.name + ": " + fmt(s.values[i], m.format, true)); });
+      showTip(lines, ev.clientX, ev.clientY);
+    });
+    hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
+    svgEl.appendChild(hit);
+    box.appendChild(svgEl);
+    if (series.length > 1) {
+      var lg = el("ul", { class: "legend" });
+      series.forEach(function (s) { lg.appendChild(el("li", { style: "--c:" + s.color, text: s.name })); });
+      box.appendChild(lg);
+    }
+    // Vista de tabla (accesibilidad)
+    var head = ["Mes"].concat(series.map(function (s) { return s.name; }));
+    var body = ms.map(function (mo, i) {
+      return [mf.format(new Date(mo + "-01T00:00:00Z"))].concat(series.map(function (s) { return fmt(s.values[i], m.format, true); }));
+    });
+    tableBox.replaceChildren(table(head, body));
+  }
+
+  /* ---------- Barras horizontales por segmento ---------- */
+  function renderBars(box, tableBox) {
+    box.replaceChildren();
+    var measure = S.bars.measure, m = S.measures[measure];
+    var ms = selMonths();
+    var data = S.segments.map(function (s) { return { name: s, value: agg(rowsFor(ms, s), measure), idx: S.segments.indexOf(s) + 1 }; });
+    data.sort(function (a, b) { return b.value - a.value; });
+    var max = Math.max.apply(null, data.map(function (d) { return d.value; }));
+    var list = el("div", { class: "bars", role: "list" });
+    data.forEach(function (d) {
+      var selected = !state.segment || state.segment === d.name;
+      var row = el("div", { class: "bar" + (selected ? "" : " is-dim"), role: "listitem" }, [
+        el("span", { class: "bar__name", text: d.name }),
+        el("span", { class: "bar__track" }, [el("span", { class: "bar__fill", style: "width:" + Math.max(1, (d.value / max) * 100) + "%;background:var(--s" + d.idx + ")" })]),
+        el("span", { class: "bar__value", text: fmt(d.value, m.format) })
+      ]);
+      row.addEventListener("pointermove", function (ev) { showTip([d.name, S.bars.title, fmt(d.value, m.format, true)], ev.clientX, ev.clientY); });
+      row.addEventListener("pointerleave", hideTip);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    tableBox.replaceChildren(table([S.dimensionLabel, m.label], data.map(function (d) { return [d.name, fmt(d.value, m.format, true)]; })));
+  }
+
+  /* ---------- Tabla de detalle ordenable ---------- */
+  var sortState = { col: 1, dir: -1 };
+  function renderDetail(box) {
+    var ms = selMonths();
+    var cols = S.table.measures;
+    var rows = S.segments
+      .filter(function (s) { return !state.segment || s === state.segment; })
+      .map(function (s) { return [s].concat(cols.map(function (c) { return agg(rowsFor(ms, s), c); })); });
+    rows.sort(function (a, b) {
+      var va = a[sortState.col], vb = b[sortState.col];
+      return (typeof va === "string" ? va.localeCompare(vb, "es") : va - vb) * sortState.dir;
+    });
+    var head = [S.dimensionLabel].concat(cols.map(function (c) { return S.measures[c].label; }));
+    var t = el("table", { class: "data" });
+    var tr = el("tr");
+    head.forEach(function (h, i) {
+      var sorted = sortState.col === i;
+      var btn = el("button", { type: "button", text: h + (sorted ? (sortState.dir > 0 ? " ▲" : " ▼") : "") });
+      btn.addEventListener("click", function () {
+        sortState = { col: i, dir: sorted ? -sortState.dir : i === 0 ? 1 : -1 };
+        renderDetail(box);
+      });
+      tr.appendChild(el("th", { scope: "col", "aria-sort": sorted ? (sortState.dir > 0 ? "ascending" : "descending") : "none" }, [btn]));
+    });
+    t.appendChild(el("thead", {}, [tr]));
+    var tb = el("tbody");
+    rows.forEach(function (r) {
+      var row = el("tr");
+      r.forEach(function (v, i) { row.appendChild(el(i === 0 ? "th" : "td", i === 0 ? { scope: "row", text: v } : { text: fmt(v, S.measures[cols[i - 1]].format, true) })); });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    box.replaceChildren(t);
+  }
+
+  function table(head, body) {
+    var t = el("table", { class: "data" });
+    var tr = el("tr");
+    head.forEach(function (h) { tr.appendChild(el("th", { scope: "col", text: h })); });
+    t.appendChild(el("thead", {}, [tr]));
+    var tb = el("tbody");
+    body.forEach(function (r) {
+      var row = el("tr");
+      r.forEach(function (v, i) { row.appendChild(el(i === 0 ? "th" : "td", i === 0 ? { scope: "row", text: v } : { text: v })); });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+
+  /* ---------- Exportar CSV (datos filtrados) ---------- */
+  function downloadCsv() {
+    var keys = Object.keys(S.measures);
+    var lines = [["mes", S.dimensionLabel].concat(keys.map(function (k) { return S.measures[k].label; })).join(";")];
+    rowsFor(selMonths(), state.segment).forEach(function (r) {
+      lines.push([r.m, r.s].concat(keys.map(function (k) { return String(Math.round(r.v[k] * 100) / 100).replace(".", ","); })).join(";"));
+    });
+    var blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    var a = el("a", { href: URL.createObjectURL(blob), download: S.slug + ".csv" });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  /* ---------- Panel con conmutador gráfico/tabla ---------- */
+  function panel(title, subtitle, wide) {
+    var chart = el("div", { class: "panel__chart" });
+    var tbl = el("div", { class: "panel__table", hidden: "" });
+    var toggle = el("button", { type: "button", class: "ghost", "aria-pressed": "false", text: "Ver tabla" });
+    toggle.addEventListener("click", function () {
+      var showTable = tbl.hasAttribute("hidden");
+      if (showTable) { tbl.removeAttribute("hidden"); chart.setAttribute("hidden", ""); }
+      else { chart.removeAttribute("hidden"); tbl.setAttribute("hidden", ""); }
+      toggle.textContent = showTable ? "Ver gráfico" : "Ver tabla";
+      toggle.setAttribute("aria-pressed", String(showTable));
+    });
+    var p = el("section", { class: "panel" + (wide ? " panel--wide" : "") }, [
+      el("header", { class: "panel__head" }, [el("div", {}, [el("h2", { text: title }), el("p", { text: subtitle })]), toggle]),
+      chart,
+      tbl
+    ]);
+    return { root: p, chart: chart, table: tbl };
+  }
+
+  /* ---------- Montaje ---------- */
+  var root = document.getElementById("root");
+  var periodLabel = function () {
+    var ms = selMonths();
+    return mf.format(new Date(ms[0] + "-01T00:00:00Z")) + " a " + mf.format(new Date(ms[ms.length - 1] + "-01T00:00:00Z"));
+  };
+
+  var segSel = el("select", { id: "seg" }, [el("option", { value: "", text: S.allLabel })].concat(S.segments.map(function (s) { return el("option", { value: s, text: s }); })));
+  var perSel = el("select", { id: "per" }, [3, 6, 12].map(function (n) { var o = el("option", { value: String(n), text: "Últimos " + n + " meses" }); if (n === state.months) o.selected = true; return o; }));
+  var csvBtn = el("button", { type: "button", class: "ghost", text: "Descargar CSV" });
+  csvBtn.addEventListener("click", downloadCsv);
+
+  var kpis = el("div", { class: "kpis" });
+  var linePanel = panel(S.line.title, S.line.subtitle, true);
+  var barPanel = panel(S.bars.title, S.bars.subtitle, false);
+  var detail = panel(S.table.title, S.table.subtitle, false);
+  var periodNote = el("p", { class: "period" });
+
+  root.append(
+    el("header", { class: "top" }, [
+      el("div", {}, [el("p", { class: "client", text: S.client }), el("h1", { text: S.title }), el("p", { class: "lede", text: S.description })]),
+      el("p", { class: "demo-badge", text: "Datos ficticios de demostración" })
+    ]),
+    el("div", { class: "controls" }, [
+      el("label", { for: "seg", text: S.dimensionLabel }), segSel,
+      el("label", { for: "per", text: "Periodo" }), perSel,
+      csvBtn
+    ]),
+    periodNote,
+    kpis,
+    el("div", { class: "panels" }, [linePanel.root, barPanel.root, detail.root]),
+    el("footer", { class: "foot", text: "Fuente: " + S.source + ". Corte de datos: " + S.dataAsOf + "." }),
+    tip
+  );
+  var detailBox = detail.chart;
+  detail.root.querySelector(".ghost").remove();
+
+  function update() {
+    periodNote.textContent = "Mostrando " + (state.segment || S.allLabel.charAt(0).toLowerCase() + S.allLabel.slice(1)) + ", de " + periodLabel() + ".";
+    renderKpis(kpis);
+    renderLine(linePanel.chart, linePanel.table);
+    renderBars(barPanel.chart, barPanel.table);
+    renderDetail(detailBox);
+  }
+  segSel.addEventListener("change", function () { state.segment = segSel.value; update(); });
+  perSel.addEventListener("change", function () { state.months = Number(perSel.value); update(); });
+  update();
+  var lastW = window.innerWidth, rt;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    clearTimeout(rt);
+    rt = setTimeout(function () { renderLine(linePanel.chart, linePanel.table); }, 120);
+  });
+})();
+</script>
+</body>
+</html>

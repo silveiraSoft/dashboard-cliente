@@ -1,0 +1,17 @@
+{
+  "name": "@dashboards/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Esquemas, validación y reglas de seguridad compartidas por el portal, el build y el servidor MCP.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./policy": "./src/policy.ts",
+    "./catalog": "./src/catalog.ts"
+  },
+  "dependencies": {
+    "parse5": "^8.1.1",
+    "zod": "^4.6.7"
+  }
+}

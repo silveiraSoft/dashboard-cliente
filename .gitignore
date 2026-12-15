@@ -1,0 +1,15 @@
+node_modules/
+dist/
+apps/web/public/data/
+test-results/
+playwright-report/
+*.mcpb
+.env
+.env.*
+!.env.example
+.DS_Store
+apps/web/public/viewer.html
+datos/*
+!datos/LEEME.md
+!datos/ejemplo-ventas.csv
+release/

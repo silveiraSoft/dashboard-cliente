@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventas por canal · Demo Gamma Retail</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --page: #f7f8f9;
+  --ink: #191919;
+  --ink-2: #444b52;
+  --muted: #666666;
+  --grid: #e7e7e7;
+  --base: #c2c2c2;
+  --ring: rgba(11, 11, 11, 0.1);
+  --good: #006c10;
+  --bad: #b3261e;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #191919; --panel: #191919; --page: #111214;
+    --ink: #efefef; --ink-2: #c9c9c9; --muted: #9c9c9c;
+    --grid: #303030; --base: #474747; --ring: rgba(255, 255, 255, 0.1);
+    --good: #53c556; --bad: #f2a49f;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#root { max-width: 1180px; margin: 0 auto; padding: 24px 24px 40px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.client { margin: 0; color: var(--muted); font-weight: 500; }
+h1 { margin: 2px 0 6px; font-size: 26px; line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; }
+.lede { margin: 0; color: var(--ink-2); max-width: 70ch; }
+.demo-badge { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--base); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 20px 0 6px; padding: 12px; background: var(--panel); border: 1px solid var(--ring); border-radius: 10px; }
+.controls label { font-weight: 500; color: var(--ink-2); }
+select, .ghost { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--base); border-radius: 6px; padding: 7px 10px; min-height: 36px; }
+.ghost { cursor: pointer; }
+.ghost:hover { border-color: var(--ink-2); }
+.controls .ghost { margin-left: auto; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.period { margin: 6px 0 16px; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.kpi { background: var(--panel); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
+.kpi__label { margin: 0; color: var(--ink-2); font-weight: 500; }
+.kpi__value { margin: 4px 0 2px; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+.kpi__alt { margin: 0 0 4px; color: var(--ink-2); font-size: 13px; }
+.kpi__delta { margin: 0; font-size: 12.5px; color: var(--muted); }
+.kpi__delta.is-good { color: var(--good); }
+.kpi__delta.is-bad { color: var(--bad); }
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.panel--wide { grid-column: 1 / -1; }
+.panel__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.panel h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.panel__head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+svg { width: 100%; height: auto; display: block; overflow: visible; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.base { stroke: var(--base); stroke-width: 1; }
+.axis { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.enddot { stroke: var(--panel); stroke-width: 2; }
+.endlabel { fill: var(--ink-2); font-size: 12px; }
+.cross { stroke: var(--base); stroke-width: 1; stroke-dasharray: 3 3; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; color: var(--ink-2); font-size: 13px; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend li::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; padding: 2px 0; }
+.bar.is-dim { opacity: 0.35; }
+.bar__name { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar__track { height: 16px; background: transparent; }
+.bar__fill { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.bar__value { font-variant-numeric: tabular-nums; color: var(--ink); min-width: 64px; text-align: right; }
+table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.data th, .data td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--grid); }
+.data th:first-child, .data tbody th { text-align: left; font-weight: 500; }
+.data thead th { color: var(--ink-2); font-weight: 600; border-bottom-color: var(--base); }
+.data thead button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.panel__table { max-height: 320px; overflow: auto; }
+.tip { position: fixed; z-index: 10; display: none; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--ink); color: var(--bg); border-radius: 6px; font-size: 12px; pointer-events: none; max-width: 280px; }
+.tip strong { font-size: 13px; }
+.foot { margin-top: 20px; color: var(--muted); font-size: 12.5px; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  #root { padding: 16px; }
+  .panels { grid-template-columns: 1fr; }
+  .controls .ghost { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<main id="root"></main>
+<script>window.SPEC = {"slug":"ventas-por-canal","title":"Ventas por canal","client":"Demo Gamma Retail","description":"Ingresos, pedidos y ticket promedio de las tiendas físicas, el comercio electrónico, la app y los distribuidores.","dataAsOf":"2026-11-30","source":"Datos sintéticos generados para demostración","dimensionLabel":"Canal","allLabel":"Todos los canales","segments":["Tiendas","Comercio electrónico","App móvil","Distribuidores"],"measures":{"ingresos":{"label":"Ingresos","format":"money","agg":"sum"},"pedidos":{"label":"Pedidos","format":"int","agg":"sum"},"conversion":{"label":"Conversión","format":"pct","agg":"avg","zeroBase":false}},"kpis":[{"measure":"ingresos"},{"measure":"pedidos"},{"measure":"conversion","label":"Conversión promedio"}],"line":{"measure":"ingresos","title":"Ingresos mensuales","subtitle":"Por canal de venta"},"bars":{"measure":"pedidos","title":"Pedidos por canal","subtitle":"Total del periodo seleccionado"},"table":{"title":"Resumen por canal","subtitle":"Haz clic en un encabezado para ordenar","measures":["ingresos","pedidos","conversion"]},"defaultMonths":12,"months":["2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"rows":[{"m":"2024-12","s":"Tiendas","v":{"ingresos":11029895.63,"pedidos":143131.48,"conversion":9.21}},{"m":"2024-12","s":"Comercio electrónico","v":{"ingresos":7116910.86,"pedidos":136499.88,"conversion":2.73}},{"m":"2024-12","s":"App móvil","v":{"ingresos":4730569.81,"pedidos":106800.43,"conversion":4.41}},{"m":"2024-12","s":"Distribuidores","v":{"ingresos":6562789.93,"pedidos":26730.7,"conversion":12.6}},{"m":"2025-01","s":"Tiendas","v":{"ingresos":13050271.08,"pedidos":160134.82,"conversion":9.27}},{"m":"2025-01","s":"Comercio electrónico","v":{"ingresos":7664611.75,"pedidos":143200.62,"conversion":2.73}},{"m":"2025-01","s":"App móvil","v":{"ingresos":5038502.95,"pedidos":107947.76,"conversion":4.36}},{"m":"2025-01","s":"Distribuidores","v":{"ingresos":6487376.15,"pedidos":26759.02,"conversion":12.5}},{"m":"2025-02","s":"Tiendas","v":{"ingresos":13557032.56,"pedidos":165995.64,"conversion":9.48}},{"m":"2025-02","s":"Comercio electrónico","v":{"ingresos":8079467.07,"pedidos":146652.53,"conversion":3.16}},{"m":"2025-02","s":"App móvil","v":{"ingresos":4572437.89,"pedidos":112669.23,"conversion":4.39}},{"m":"2025-02","s":"Distribuidores","v":{"ingresos":6240629.46,"pedidos":26996.96,"conversion":12.22}},{"m":"2025-03","s":"Tiendas","v":{"ingresos":14023595.46,"pedidos":168475.18,"conversion":9.86}},{"m":"2025-03","s":"Comercio electrónico","v":{"ingresos":7701238.26,"pedidos":146209.11,"conversion":2.89}},{"m":"2025-03","s":"App móvil","v":{"ingresos":4416903.04,"pedidos":102562.54,"conversion":4.51}},{"m":"2025-03","s":"Distribuidores","v":{"ingresos":5477378.04,"pedidos":23563.7,"conversion":12.39}},{"m":"2025-04","s":"Tiendas","v":{"ingresos":14321555.63,"pedidos":163433.55,"conversion":9.39}},{"m":"2025-04","s":"Comercio electrónico","v":{"ingresos":7958845.59,"pedidos":135321.21,"conversion":3.12}},{"m":"2025-04","s":"App móvil","v":{"ingresos":4280955.56,"pedidos":93770.18,"conversion":4.02}},{"m":"2025-04","s":"Distribuidores","v":{"ingresos":5042231.28,"pedidos":21461.6,"conversion":12.08}},{"m":"2025-05","s":"Tiendas","v":{"ingresos":13654473.3,"pedidos":157912.57,"conversion":9.43}},{"m":"2025-05","s":"Comercio electrónico","v":{"ingresos":7314652.85,"pedidos":119088.15,"conversion":2.8}},{"m":"2025-05","s":"App móvil","v":{"ingresos":3749161.93,"pedidos":85263.21,"conversion":3.77}},{"m":"2025-05","s":"Distribuidores","v":{"ingresos":4821016.24,"pedidos":20787.4,"conversion":11.81}},{"m":"2025-06","s":"Tiendas","v":{"ingresos":11692081.98,"pedidos":152562.29,"conversion":9.15}},{"m":"2025-06","s":"Comercio electrónico","v":{"ingresos":6218501.3,"pedidos":109043.74,"conversion":2.72}},{"m":"2025-06","s":"App móvil","v":{"ingresos":3740606,"pedidos":82408.18,"conversion":3.99}},{"m":"2025-06","s":"Distribuidores","v":{"ingresos":4489447.89,"pedidos":18828.65,"conversion":11.91}},{"m":"2025-07","s":"Tiendas","v":{"ingresos":11356664.2,"pedidos":138207.61,"conversion":9.16}},{"m":"2025-07","s":"Comercio electrónico","v":{"ingresos":6312998.64,"pedidos":109922.76,"conversion":2.33}},{"m":"2025-07","s":"App móvil","v":{"ingresos":3382056.44,"pedidos":75237.67,"conversion":3.94}},{"m":"2025-07","s":"Distribuidores","v":{"ingresos":4929531.55,"pedidos":19459.27,"conversion":12.05}},{"m":"2025-08","s":"Tiendas","v":{"ingresos":10713006.68,"pedidos":124677.1,"conversion":8.97}},{"m":"2025-08","s":"Comercio electrónico","v":{"ingresos":5646216.4,"pedidos":102179.58,"conversion":2.5}},{"m":"2025-08","s":"App móvil","v":{"ingresos":3505355.11,"pedidos":84420.55,"conversion":4.05}},{"m":"2025-08","s":"Distribuidores","v":{"ingresos":5338193.46,"pedidos":21720.35,"conversion":12.03}},{"m":"2025-09","s":"Tiendas","v":{"ingresos":10543707.24,"pedidos":123919.35,"conversion":9.01}},{"m":"2025-09","s":"Comercio electrónico","v":{"ingresos":6144722.67,"pedidos":106479.13,"conversion":2.29}},{"m":"2025-09","s":"App móvil","v":{"ingresos":4072849.48,"pedidos":90212.95,"conversion":4.28}},{"m":"2025-09","s":"Distribuidores","v":{"ingresos":5781187.17,"pedidos":25225.5,"conversion":12.47}},{"m":"2025-10","s":"Tiendas","v":{"ingresos":10102307.7,"pedidos":130268.69,"conversion":9.25}},{"m":"2025-10","s":"Comercio electrónico","v":{"ingresos":6850882.21,"pedidos":117808.31,"conversion":2.73}},{"m":"2025-10","s":"App móvil","v":{"ingresos":4332539.51,"pedidos":98709.64,"conversion":4.18}},{"m":"2025-10","s":"Distribuidores","v":{"ingresos":6566458.65,"pedidos":26589.14,"conversion":12.37}},{"m":"2025-11","s":"Tiendas","v":{"ingresos":11846728.9,"pedidos":133176.33,"conversion":9.45}},{"m":"2025-11","s":"Comercio electrónico","v":{"ingresos":7545032.94,"pedidos":137570.55,"conversion":2.82}},{"m":"2025-11","s":"App móvil","v":{"ingresos":4892797.29,"pedidos":109709.79,"conversion":4.38}},{"m":"2025-11","s":"Distribuidores","v":{"ingresos":7087191.4,"pedidos":28497.71,"conversion":12.97}},{"m":"2025-12","s":"Tiendas","v":{"ingresos":13004667.81,"pedidos":153870.74,"conversion":9.69}},{"m":"2025-12","s":"Comercio electrónico","v":{"ingresos":8025641.77,"pedidos":150735.8,"conversion":2.91}},{"m":"2025-12","s":"App móvil","v":{"ingresos":5065873.11,"pedidos":120582.54,"conversion":4.65}},{"m":"2025-12","s":"Distribuidores","v":{"ingresos":7059051.28,"pedidos":31874.12,"conversion":12.86}},{"m":"2026-01","s":"Tiendas","v":{"ingresos":13821898.16,"pedidos":164787.42,"conversion":9.77}},{"m":"2026-01","s":"Comercio electrónico","v":{"ingresos":8731764.57,"pedidos":161484.96,"conversion":2.99}},{"m":"2026-01","s":"App móvil","v":{"ingresos":5495005.65,"pedidos":118888.1,"conversion":4.93}},{"m":"2026-01","s":"Distribuidores","v":{"ingresos":6862071.35,"pedidos":30174,"conversion":13.01}},{"m":"2026-02","s":"Tiendas","v":{"ingresos":14455242.12,"pedidos":183162.66,"conversion":9.64}},{"m":"2026-02","s":"Comercio electrónico","v":{"ingresos":8528507.19,"pedidos":164243.37,"conversion":3.31}},{"m":"2026-02","s":"App móvil","v":{"ingresos":5345919.67,"pedidos":120657.31,"conversion":4.64}},{"m":"2026-02","s":"Distribuidores","v":{"ingresos":6405404.31,"pedidos":28798.63,"conversion":12.86}},{"m":"2026-03","s":"Tiendas","v":{"ingresos":14939264.05,"pedidos":195841.74,"conversion":9.79}},{"m":"2026-03","s":"Comercio electrónico","v":{"ingresos":8476849.93,"pedidos":154496.75,"conversion":3.34}},{"m":"2026-03","s":"App móvil","v":{"ingresos":4761906.42,"pedidos":118186.87,"conversion":4.39}},{"m":"2026-03","s":"Distribuidores","v":{"ingresos":5744600.52,"pedidos":26628.69,"conversion":12.27}},{"m":"2026-04","s":"Tiendas","v":{"ingresos":15131446.82,"pedidos":188813.87,"conversion":9.79}},{"m":"2026-04","s":"Comercio electrónico","v":{"ingresos":8155192.19,"pedidos":154686.45,"conversion":3.05}},{"m":"2026-04","s":"App móvil","v":{"ingresos":4508167.33,"pedidos":101981.35,"conversion":4.35}},{"m":"2026-04","s":"Distribuidores","v":{"ingresos":5311582.96,"pedidos":23738.73,"conversion":12.1}},{"m":"2026-05","s":"Tiendas","v":{"ingresos":14358617.03,"pedidos":168990.3,"conversion":9.71}},{"m":"2026-05","s":"Comercio electrónico","v":{"ingresos":7704385.44,"pedidos":132407.8,"conversion":2.81}},{"m":"2026-05","s":"App móvil","v":{"ingresos":4385819.5,"pedidos":96864.31,"conversion":4.06}},{"m":"2026-05","s":"Distribuidores","v":{"ingresos":5350257.01,"pedidos":22055.29,"conversion":12.36}},{"m":"2026-06","s":"Tiendas","v":{"ingresos":12649624,"pedidos":169829.48,"conversion":9.75}},{"m":"2026-06","s":"Comercio electrónico","v":{"ingresos":6948167.88,"pedidos":131463.52,"conversion":2.87}},{"m":"2026-06","s":"App móvil","v":{"ingresos":3981280.9,"pedidos":85961.92,"conversion":3.94}},{"m":"2026-06","s":"Distribuidores","v":{"ingresos":5130078.01,"pedidos":21428.45,"conversion":12.23}},{"m":"2026-07","s":"Tiendas","v":{"ingresos":11563270.87,"pedidos":150306.25,"conversion":9.44}},{"m":"2026-07","s":"Comercio electrónico","v":{"ingresos":6322638.35,"pedidos":116146.39,"conversion":2.64}},{"m":"2026-07","s":"App móvil","v":{"ingresos":3862828.06,"pedidos":87061.2,"conversion":4.03}},{"m":"2026-07","s":"Distribuidores","v":{"ingresos":5490429.67,"pedidos":23562.59,"conversion":12.3}},{"m":"2026-08","s":"Tiendas","v":{"ingresos":11486441.66,"pedidos":140381.89,"conversion":9.3}},{"m":"2026-08","s":"Comercio electrónico","v":{"ingresos":6169476.98,"pedidos":118622.53,"conversion":2.64}},{"m":"2026-08","s":"App móvil","v":{"ingresos":3979523.01,"pedidos":89743.82,"conversion":4.4}},{"m":"2026-08","s":"Distribuidores","v":{"ingresos":5420426.41,"pedidos":24426.36,"conversion":12.22}},{"m":"2026-09","s":"Tiendas","v":{"ingresos":11189435.5,"pedidos":132589.38,"conversion":9.17}},{"m":"2026-09","s":"Comercio electrónico","v":{"ingresos":6712946.17,"pedidos":121237.44,"conversion":2.54}},{"m":"2026-09","s":"App móvil","v":{"ingresos":4489549.57,"pedidos":98713.65,"conversion":4.48}},{"m":"2026-09","s":"Distribuidores","v":{"ingresos":6263329.28,"pedidos":27070.51,"conversion":12.73}},{"m":"2026-10","s":"Tiendas","v":{"ingresos":11460156.48,"pedidos":136460.09,"conversion":9.27}},{"m":"2026-10","s":"Comercio electrónico","v":{"ingresos":7407262.13,"pedidos":126371.4,"conversion":2.7}},{"m":"2026-10","s":"App móvil","v":{"ingresos":4787357.84,"pedidos":110122.82,"conversion":4.36}},{"m":"2026-10","s":"Distribuidores","v":{"ingresos":7167277.25,"pedidos":31485.32,"conversion":12.61}},{"m":"2026-11","s":"Tiendas","v":{"ingresos":12083166.18,"pedidos":152909.12,"conversion":9.32}},{"m":"2026-11","s":"Comercio electrónico","v":{"ingresos":7887305.86,"pedidos":141976.29,"conversion":3.15}},{"m":"2026-11","s":"App móvil","v":{"ingresos":5262294.88,"pedidos":126131.45,"conversion":4.54}},{"m":"2026-11","s":"Distribuidores","v":{"ingresos":7712491.98,"pedidos":32935.74,"conversion":13.09}}]};</script>
+<script>
+/* Runtime de los dashboards de demostración: SVG + JS sin dependencias externas.
+ * Lee window.SPEC (incrustado en el HTML) y pinta KPIs, una línea de tendencia,
+ * barras por segmento y una tabla, con filtros de segmento y periodo.
+ * Todos los datos son FICTICIOS y se generan con una semilla fija. */
+(function () {
+  "use strict";
+  var S = window.SPEC;
+  var NS = "http://www.w3.org/2000/svg";
+  var nf0 = new Intl.NumberFormat("es", { maximumFractionDigits: 0 });
+  var nf1 = new Intl.NumberFormat("es", { maximumFractionDigits: 1 });
+  var cf = new Intl.NumberFormat("es", { notation: "compact", maximumFractionDigits: 1 });
+  var mf = new Intl.DateTimeFormat("es", { month: "short", year: "2-digit", timeZone: "UTC" });
+
+  var state = { segment: "", months: S.defaultMonths || 12 };
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function sv(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs || {}) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  /* ---------- Formatos (incluye equivalencias métricas/imperiales) ---------- */
+  function fmt(v, kind, long) {
+    switch (kind) {
+      case "money": return "US$ " + (long ? nf0.format(v) : cf.format(v));
+      case "pct": return nf1.format(v) + " %";
+      case "pts": return nf1.format(v);
+      case "km": return (long ? nf0.format(v) : cf.format(v)) + " km (" + cf.format(v * 0.621371) + " mi)";
+      case "liters": return (long ? nf0.format(v) : cf.format(v)) + " L (" + cf.format(v * 0.264172) + " gal)";
+      case "kg": return (long ? nf0.format(v) : cf.format(v)) + " kg (" + cf.format(v * 2.20462) + " lb)";
+      case "mwh": return nf1.format(v) + " MWh";
+      case "days": return nf1.format(v) + " días";
+      default: return long ? nf0.format(v) : cf.format(v);
+    }
+  }
+  /** Valor principal y equivalencia (imperial) por separado, para las tarjetas KPI. */
+  function fmtParts(v, kind) {
+    switch (kind) {
+      case "km": return [cf.format(v) + " km", cf.format(v * 0.621371) + " mi"];
+      case "liters": return [cf.format(v) + " L", cf.format(v * 0.264172) + " gal"];
+      case "kg": return [cf.format(v) + " kg", cf.format(v * 2.20462) + " lb"];
+      default: return [fmt(v, kind), null];
+    }
+  }
+  function axisFmt(v, kind) {
+    if (kind === "pct") return nf0.format(v) + " %";
+    if (kind === "money") return "$" + cf.format(v);
+    if (kind === "pts" || kind === "days" || kind === "mwh") return nf1.format(v);
+    return cf.format(v);
+  }
+
+  /* ---------- Agregación ---------- */
+  var months = S.months; // ["2026-01", ...]
+  function selMonths() { return months.slice(-state.months); }
+  function prevMonths() { return months.slice(-2 * state.months, -state.months); }
+  function rowsFor(ms, seg) {
+    return S.rows.filter(function (r) {
+      return ms.indexOf(r.m) >= 0 && (!seg || r.s === seg);
+    });
+  }
+  function agg(rows, measure) {
+    var m = S.measures[measure];
+    if (!rows.length) return null;
+    var vals = rows.map(function (r) { return r.v[measure]; });
+    if (m.agg === "avg") {
+      if (m.weight) {
+        var wsum = 0, tot = 0;
+        rows.forEach(function (r) { wsum += r.v[measure] * r.v[m.weight]; tot += r.v[m.weight]; });
+        return tot ? wsum / tot : null;
+      }
+      return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+    }
+    return vals.reduce(function (a, b) { return a + b; }, 0);
+  }
+
+  /* ---------- Tooltip compartido ---------- */
+  var tip = el("div", { class: "tip", role: "tooltip" });
+  function showTip(html, x, y) {
+    tip.replaceChildren();
+    html.forEach(function (line, i) { tip.appendChild(el(i === 0 ? "strong" : "span", { text: line })); });
+    tip.style.display = "flex";
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.min(Math.max(8, x + 14), window.innerWidth - w - 8);
+    var top = y - h - 12 < 8 ? y + 16 : y - h - 12;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  /* ---------- KPIs ---------- */
+  function renderKpis(box) {
+    box.replaceChildren();
+    S.kpis.forEach(function (k) {
+      var m = S.measures[k.measure];
+      var cur = agg(rowsFor(selMonths(), state.segment), k.measure);
+      var prev = agg(rowsFor(prevMonths(), state.segment), k.measure);
+      var delta = prev ? ((cur - prev) / Math.abs(prev)) * 100 : null;
+      var good = delta === null ? null : (m.higherIsBetter === false ? delta < 0 : delta > 0);
+      var tile = el("div", { class: "kpi" }, [
+        el("p", { class: "kpi__label", text: k.label || m.label }),
+        el("p", { class: "kpi__value", text: cur === null ? "—" : fmtParts(cur, m.format)[0] }),
+        cur !== null && fmtParts(cur, m.format)[1] ? el("p", { class: "kpi__alt", text: "Equivale a " + fmtParts(cur, m.format)[1] }) : null,
+        delta === null
+          ? el("p", { class: "kpi__delta", text: "Sin periodo anterior para comparar" })
+          : el("p", { class: "kpi__delta " + (good ? "is-good" : "is-bad") }, [
+              el("span", { "aria-hidden": "true", text: delta >= 0 ? "▲ " : "▼ " }),
+              el("span", { text: (delta >= 0 ? "+" : "") + nf1.format(delta) + " % vs. los " + state.months + " meses anteriores" })
+            ])
+      ]);
+      box.appendChild(tile);
+    });
+  }
+
+  /* ---------- Línea (tendencia mensual) ---------- */
+  function renderLine(box, tableBox) {
+    box.replaceChildren();
+    var measure = S.line.measure, m = S.measures[measure];
+    var ms = selMonths();
+    var segs = state.segment ? [state.segment] : S.segments.slice(0, S.line.maxSeries || 4);
+    var series = segs.map(function (s) {
+      return { name: s, color: "var(--s" + (S.segments.indexOf(s) + 1) + ")", values: ms.map(function (mo) { return agg(rowsFor([mo], s), measure); }) };
+    });
+    var W = Math.max(320, Math.round(box.clientWidth || 720)), H = 280, L = 56, R = W < 480 ? 84 : 110, T = 16, B = 30;
+    var all = [];
+    series.forEach(function (s) { all = all.concat(s.values); });
+    var max = Math.max.apply(null, all), min = Math.min.apply(null, all);
+    var lo = m.format === "pct" || m.zeroBase === false ? Math.max(0, min - (max - min) * 0.25) : 0;
+    var hi = max + (max - lo) * 0.08;
+    var x = function (i) { return L + (ms.length === 1 ? 0 : (i / (ms.length - 1)) * (W - L - R)); };
+    var y = function (v) { return T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B); };
+    var svgEl = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": S.line.title });
+    for (var g = 0; g <= 4; g++) {
+      var gv = lo + ((hi - lo) * g) / 4, gy = y(gv);
+      svgEl.appendChild(sv("line", { x1: L, x2: W - R, y1: gy, y2: gy, class: g === 0 ? "base" : "grid" }));
+      var t = sv("text", { x: L - 8, y: gy + 4, class: "axis", "text-anchor": "end" });
+      t.textContent = axisFmt(gv, m.format);
+      svgEl.appendChild(t);
+    }
+    var step = Math.ceil(ms.length / 6);
+    ms.forEach(function (mo, i) {
+      if (i % step !== 0 && i !== ms.length - 1) return;
+      var t = sv("text", { x: x(i), y: H - 8, class: "axis", "text-anchor": "middle" });
+      t.textContent = mf.format(new Date(mo + "-01T00:00:00Z"));
+      svgEl.appendChild(t);
+    });
+    var ends = series.map(function (s) { return { s: s, y: y(s.values[s.values.length - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+    for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
+    var labelY = {};
+    ends.forEach(function (e) { labelY[e.s.name] = e.y; });
+    series.forEach(function (s) {
+      var d = s.values.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
+      svgEl.appendChild(sv("path", { d: d, class: "line", style: "stroke:" + s.color }));
+      var ly = labelY[s.name];
+      var lab = sv("text", { x: W - R + 8, y: ly + 4, class: "endlabel" });
+      lab.textContent = s.name;
+      svgEl.appendChild(lab);
+      svgEl.appendChild(sv("circle", { cx: x(s.values.length - 1), cy: y(s.values[s.values.length - 1]), r: 4, class: "enddot", style: "fill:" + s.color }));
+    });
+    // Capa de hover: línea vertical + tooltip con todas las series del mes
+    var cross = sv("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "cross", visibility: "hidden" });
+    svgEl.appendChild(cross);
+    var hit = sv("rect", { x: L - 10, y: T, width: W - L - R + 20, height: H - T - B, fill: "transparent" });
+    hit.addEventListener("pointermove", function (ev) {
+      var r = svgEl.getBoundingClientRect();
+      var px = ((ev.clientX - r.left) / r.width) * W;
+      var i = Math.round(((px - L) / (W - L - R)) * (ms.length - 1));
+      i = Math.max(0, Math.min(ms.length - 1, i));
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+      var lines = [mf.format(new Date(ms[i] + "-01T00:00:00Z"))];
+      series.forEach(function (s) { lines.push(s.name + ": " + fmt(s.values[i], m.format, true)); });
+      showTip(lines, ev.clientX, ev.clientY);
+    });
+    hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
+    svgEl.appendChild(hit);
+    box.appendChild(svgEl);
+    if (series.length > 1) {
+      var lg = el("ul", { class: "legend" });
+      series.forEach(function (s) { lg.appendChild(el("li", { style: "--c:" + s.color, text: s.name })); });
+      box.appendChild(lg);
+    }
+    // Vista de tabla (accesibilidad)
+    var head = ["Mes"].concat(series.map(function (s) { return s.name; }));
+    var body = ms.map(function (mo, i) {
+      return [mf.format(new Date(mo + "-01T00:00:00Z"))].concat(series.map(function (s) { return fmt(s.values[i], m.format, true); }));
+    });
+    tableBox.replaceChildren(table(head, body));
+  }
+
+  /* ---------- Barras horizontales por segmento ---------- */
+  function renderBars(box, tableBox) {
+    box.replaceChildren();
+    var measure = S.bars.measure, m = S.measures[measure];
+    var ms = selMonths();
+    var data = S.segments.map(function (s) { return { name: s, value: agg(rowsFor(ms, s), measure), idx: S.segments.indexOf(s) + 1 }; });
+    data.sort(function (a, b) { return b.value - a.value; });
+    var max = Math.max.apply(null, data.map(function (d) { return d.value; }));
+    var list = el("div", { class: "bars", role: "list" });
+    data.forEach(function (d) {
+      var selected = !state.segment || state.segment === d.name;
+      var row = el("div", { class: "bar" + (selected ? "" : " is-dim"), role: "listitem" }, [
+        el("span", { class: "bar__name", text: d.name }),
+        el("span", { class: "bar__track" }, [el("span", { class: "bar__fill", style: "width:" + Math.max(1, (d.value / max) * 100) + "%;background:var(--s" + d.idx + ")" })]),
+        el("span", { class: "bar__value", text: fmt(d.value, m.format) })
+      ]);
+      row.addEventListener("pointermove", function (ev) { showTip([d.name, S.bars.title, fmt(d.value, m.format, true)], ev.clientX, ev.clientY); });
+      row.addEventListener("pointerleave", hideTip);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    tableBox.replaceChildren(table([S.dimensionLabel, m.label], data.map(function (d) { return [d.name, fmt(d.value, m.format, true)]; })));
+  }
+
+  /* ---------- Tabla de detalle ordenable ---------- */
+  var sortState = { col: 1, dir: -1 };
+  function renderDetail(box) {
+    var ms = selMonths();
+    var cols = S.table.measures;
+    var rows = S.segments
+      .filter(function (s) { return !state.segment || s === state.segment; })
+      .map(function (s) { return [s].concat(cols.map(function (c) { return agg(rowsFor(ms, s), c); })); });
+    rows.sort(function (a, b) {
+      var va = a[sortState.col], vb = b[sortState.col];
+      return (typeof va === "string" ? va.localeCompare(vb, "es") : va - vb) * sortState.dir;
+    });
+    var head = [S.dimensionLabel].concat(cols.map(function (c) { return S.measures[c].label; }));
+    var t = el("table", { class: "data" });
+    var tr = el("tr");
+    head.forEach(function (h, i) {
+      var sorted = sortState.col === i;
+      var btn = el("button", { type: "button", text: h + (sorted ? (sortState.dir > 0 ? " ▲" : " ▼") : "") });
+      btn.addEventListener("click", function () {
+        sortState = { col: i, dir: sorted ? -sortState.dir : i === 0 ? 1 : -1 };
+        renderDetail(box);
+      });
+      tr.appendChild(el("th", { scope: "col", "aria-sort": sorted ? (sortState.dir > 0 ? "ascending" : "descending") : "none" }, [btn]));
+    });
+    t.appendChild(el("thead", {}, [tr]));
+    var tb = el("tbody");
+    rows.forEach(function (r) {
+      var row = el("tr");
+      r.forEach(function (v, i) { row.appendChild(el(i === 0 ? "th" : "td", i === 0 ? { scope: "row", text: v } : { text: fmt(v, S.measures[cols[i - 1]].format, true) })); });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    box.replaceChildren(t);
+  }
+
+  function table(head, body) {
+    var t = el("table", { class: "data" });
+    var tr = el("tr");
+    head.forEach(function (h) { tr.appendChild(el("th", { scope: "col", text: h })); });
+    t.appendChild(el("thead", {}, [tr]));
+    var tb = el("tbody");
+    body.forEach(function (r) {
+      var row = el("tr");
+      r.forEach(function (v, i) { row.appendChild(el(i === 0 ? "th" : "td", i === 0 ? { scope: "row", text: v } : { text: v })); });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+
+  /* ---------- Exportar CSV (datos filtrados) ---------- */
+  function downloadCsv() {
+    var keys = Object.keys(S.measures);
+    var lines = [["mes", S.dimensionLabel].concat(keys.map(function (k) { return S.measures[k].label; })).join(";")];
+    rowsFor(selMonths(), state.segment).forEach(function (r) {
+      lines.push([r.m, r.s].concat(keys.map(function (k) { return String(Math.round(r.v[k] * 100) / 100).replace(".", ","); })).join(";"));
+    });
+    var blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    var a = el("a", { href: URL.createObjectURL(blob), download: S.slug + ".csv" });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  /* ---------- Panel con conmutador gráfico/tabla ---------- */
+  function panel(title, subtitle, wide) {
+    var chart = el("div", { class: "panel__chart" });
+    var tbl = el("div", { class: "panel__table", hidden: "" });
+    var toggle = el("button", { type: "button", class: "ghost", "aria-pressed": "false", text: "Ver tabla" });
+    toggle.addEventListener("click", function () {
+      var showTable = tbl.hasAttribute("hidden");
+      if (showTable) { tbl.removeAttribute("hidden"); chart.setAttribute("hidden", ""); }
+      else { chart.removeAttribute("hidden"); tbl.setAttribute("hidden", ""); }
+      toggle.textContent = showTable ? "Ver gráfico" : "Ver tabla";
+      toggle.setAttribute("aria-pressed", String(showTable));
+    });
+    var p = el("section", { class: "panel" + (wide ? " panel--wide" : "") }, [
+      el("header", { class: "panel__head" }, [el("div", {}, [el("h2", { text: title }), el("p", { text: subtitle })]), toggle]),
+      chart,
+      tbl
+    ]);
+    return { root: p, chart: chart, table: tbl };
+  }
+
+  /* ---------- Montaje ---------- */
+  var root = document.getElementById("root");
+  var periodLabel = function () {
+    var ms = selMonths();
+    return mf.format(new Date(ms[0] + "-01T00:00:00Z")) + " a " + mf.format(new Date(ms[ms.length - 1] + "-01T00:00:00Z"));
+  };
+
+  var segSel = el("select", { id: "seg" }, [el("option", { value: "", text: S.allLabel })].concat(S.segments.map(function (s) { return el("option", { value: s, text: s }); })));
+  var perSel = el("select", { id: "per" }, [3, 6, 12].map(function (n) { var o = el("option", { value: String(n), text: "Últimos " + n + " meses" }); if (n === state.months) o.selected = true; return o; }));
+  var csvBtn = el("button", { type: "button", class: "ghost", text: "Descargar CSV" });
+  csvBtn.addEventListener("click", downloadCsv);
+
+  var kpis = el("div", { class: "kpis" });
+  var linePanel = panel(S.line.title, S.line.subtitle, true);
+  var barPanel = panel(S.bars.title, S.bars.subtitle, false);
+  var detail = panel(S.table.title, S.table.subtitle, false);
+  var periodNote = el("p", { class: "period" });
+
+  root.append(
+    el("header", { class: "top" }, [
+      el("div", {}, [el("p", { class: "client", text: S.client }), el("h1", { text: S.title }), el("p", { class: "lede", text: S.description })]),
+      el("p", { class: "demo-badge", text: "Datos ficticios de demostración" })
+    ]),
+    el("div", { class: "controls" }, [
+      el("label", { for: "seg", text: S.dimensionLabel }), segSel,
+      el("label", { for: "per", text: "Periodo" }), perSel,
+      csvBtn
+    ]),
+    periodNote,
+    kpis,
+    el("div", { class: "panels" }, [linePanel.root, barPanel.root, detail.root]),
+    el("footer", { class: "foot", text: "Fuente: " + S.source + ". Corte de datos: " + S.dataAsOf + "." }),
+    tip
+  );
+  var detailBox = detail.chart;
+  detail.root.querySelector(".ghost").remove();
+
+  function update() {
+    periodNote.textContent = "Mostrando " + (state.segment || S.allLabel.charAt(0).toLowerCase() + S.allLabel.slice(1)) + ", de " + periodLabel() + ".";
+    renderKpis(kpis);
+    renderLine(linePanel.chart, linePanel.table);
+    renderBars(barPanel.chart, barPanel.table);
+    renderDetail(detailBox);
+  }
+  segSel.addEventListener("change", function () { state.segment = segSel.value; update(); });
+  perSel.addEventListener("change", function () { state.months = Number(perSel.value); update(); });
+  update();
+  var lastW = window.innerWidth, rt;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    clearTimeout(rt);
+    rt = setTimeout(function () { renderLine(linePanel.chart, linePanel.table); }, 120);
+  });
+})();
+</script>
+</body>
+</html>
