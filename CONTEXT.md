@@ -11,7 +11,8 @@ lenguaje natural desde Claude Desktop mediante un servidor MCP. Los datos de ori
 - Portal, conector MCP, 7 dashboards ficticios, pruebas unitarias (36), smoke del MCP y e2e (20, escritorio
   y móvil) en verde. `npm audit --omit=dev`: 0 vulnerabilidades.
 - Publicación: GitHub Pages vía Actions (`.github/workflows/deploy.yml`).
-- Repo previsto: `silveiraSoft/dashboard-cliente` (público). URL: https://silveirasoft.github.io/dashboard-cliente/
+- Repo: https://github.com/silveiraSoft/dashboard-cliente (público). Portal: https://silveirasoft.github.io/dashboard-cliente/
+- GitHub Pages: Source = GitHub Actions (activado por el usuario el 2026-12-15).
 
 ## Decisiones (ver docs/adr)
 1. Sitio estático en GitHub Pages; el repo es la base de datos (catálogo + HTML).
