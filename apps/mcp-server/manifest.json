@@ -2,14 +2,27 @@
   "manifest_version": "0.3",
   "name": "dashboards-portal",
   "display_name": "Portal de dashboards",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Crea, actualiza, lista y elimina los dashboards del portal público desde Claude, con validación de seguridad antes de publicar.",
   "long_description": "Conecta Claude Desktop con el repositorio de GitHub del portal de dashboards. Cada cambio se valida (sin red, sin secretos, sin términos bloqueados) y se publica como un commit; GitHub Actions actualiza el sitio en 1-3 minutos. También lee Excel/CSV de una carpeta local para construir los dashboards.",
-  "author": { "name": "silveiraSoft" },
-  "keywords": ["dashboards", "github", "excel", "portal"],
+  "author": {
+    "name": "silveiraSoft"
+  },
+  "keywords": [
+    "dashboards",
+    "github",
+    "excel",
+    "portal"
+  ],
   "compatibility": {
-    "platforms": ["darwin", "win32", "linux"],
-    "runtimes": { "node": ">=20.19.0" }
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20.19.0"
+    }
   },
   "user_config": {
     "github_token": {
@@ -52,7 +65,9 @@
     "entry_point": "server/index.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/server/index.js"],
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
       "env": {
         "GITHUB_TOKEN": "${user_config.github_token}",
         "GITHUB_REPO": "${user_config.github_repo}",
@@ -63,16 +78,57 @@
     }
   },
   "tools": [
-    { "name": "dashboards_list", "description": "Lista y filtra los dashboards publicados" },
-    { "name": "dashboards_list_clients", "description": "Lista los clientes con dashboards" },
-    { "name": "dashboards_get", "description": "Metadatos y HTML de un dashboard" },
-    { "name": "dashboards_get_authoring_guide", "description": "Reglas para generar el HTML" },
-    { "name": "dashboards_validate_html", "description": "Valida un HTML sin publicar" },
-    { "name": "dashboards_create", "description": "Publica un dashboard nuevo" },
-    { "name": "dashboards_update", "description": "Actualiza datos o metadatos de un dashboard" },
-    { "name": "dashboards_delete", "description": "Elimina un dashboard" },
-    { "name": "dashboards_publish_status", "description": "Estado del despliegue del sitio" },
-    { "name": "dashboards_list_data_files", "description": "Lista Excel/CSV de la carpeta de datos" },
-    { "name": "dashboards_read_spreadsheet", "description": "Lee un Excel/CSV de la carpeta de datos" }
+    {
+      "name": "dashboards_list",
+      "description": "Lista y filtra los dashboards publicados"
+    },
+    {
+      "name": "dashboards_list_clients",
+      "description": "Lista los clientes con dashboards"
+    },
+    {
+      "name": "dashboards_get",
+      "description": "Metadatos y HTML de un dashboard"
+    },
+    {
+      "name": "dashboards_get_authoring_guide",
+      "description": "Reglas para generar el HTML"
+    },
+    {
+      "name": "dashboards_get_data_template",
+      "description": "Estructura de datos (columnas) de un dashboard y CSV de sus datos actuales"
+    },
+    {
+      "name": "dashboards_validate_html",
+      "description": "Valida un HTML sin publicar"
+    },
+    {
+      "name": "dashboards_create",
+      "description": "Publica un dashboard nuevo"
+    },
+    {
+      "name": "dashboards_update",
+      "description": "Actualiza datos o metadatos de un dashboard"
+    },
+    {
+      "name": "dashboards_update_data",
+      "description": "Actualiza los datos de un dashboard desde un Excel/CSV con la misma estructura"
+    },
+    {
+      "name": "dashboards_delete",
+      "description": "Elimina un dashboard"
+    },
+    {
+      "name": "dashboards_publish_status",
+      "description": "Estado del despliegue del sitio"
+    },
+    {
+      "name": "dashboards_list_data_files",
+      "description": "Lista Excel/CSV de la carpeta de datos"
+    },
+    {
+      "name": "dashboards_read_spreadsheet",
+      "description": "Lee un Excel/CSV de la carpeta de datos"
+    }
   ]
 }

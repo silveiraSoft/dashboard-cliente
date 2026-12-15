@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, mkdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CatalogSchema } from "@dashboards/core";
+import { readFileSync } from "node:fs";
+import { CatalogSchema, extractSpec } from "@dashboards/core";
 import { loadConfig } from "../src/config.js";
 import { parseDelimited, readSpreadsheet, resolveInside } from "../src/spreadsheet.js";
 import { DashboardStore, ValidationFailed, sha256 } from "../src/store.js";
@@ -104,6 +105,49 @@ describe("CRUD sobre GitHub", () => {
   it("informa un token inválido con un mensaje claro", async () => {
     const bad = new DashboardStore(loadConfig({ GITHUB_TOKEN: "github_pat_wrong", GITHUB_REPO: `${gh.owner}/${gh.repo}`, GITHUB_API_URL: gh.url } as NodeJS.ProcessEnv));
     await expect(bad.readCatalog()).rejects.toThrow(/401|token/);
+  });
+});
+
+describe("idiomas y actualización de datos desde Excel", () => {
+  const TEMPLATE = readFileSync(new URL("../../../content/dashboards/operacion-de-flota.html", import.meta.url), "utf8");
+
+  it("guarda idioma y traducciones, y valida términos bloqueados también en la traducción", async () => {
+    const r = await store.create({ title: "Flota", client: "Demo", html: HTML(), translations: { en: { title: "Fleet", description: "Fleet ops" } } });
+    expect(r.meta.lang).toBe("es");
+    expect(r.meta.translations?.en?.title).toBe("Fleet");
+    const u = await store.update({ slug: r.meta.slug, translations: null });
+    expect(u.meta.translations).toBeUndefined();
+    const strict = makeStore({ BLOCKED_TERMS: "Empresa Real" });
+    await expect(strict.create({ title: "X", client: "Demo", html: HTML(), translations: { en: { title: "Empresa Real report", description: "" } } })).rejects.toThrow(/bloqueado/);
+  });
+
+  it("revisa (dry run) y luego publica los datos nuevos conservando el diseño", async () => {
+    await store.create({ title: "Operación de flota", client: "Demo Beta Logística", html: TEMPLATE, slug: "operacion-de-flota" });
+    const header = ["mes", "región", "km", "litros", "atiempo", "entregas"];
+    const rows = [
+      ["2026-12", "Norte", 500000, 160000, 93.1, 24000],
+      ["2026-12", "Central", 700000, 220000, 95.0, 37000],
+      ["2027-01", "Norte", 480000, 150000, 92.4, 22000],
+      ["2027-01", "Centro", 690000, 210000, 94.1, 36000]
+    ];
+    const commitsBefore = gh.commits();
+    const dry = await store.updateDataFromTable("operacion-de-flota", header, rows, { dryRun: true });
+    expect(dry.committed).toBe(false);
+    expect(gh.commits()).toBe(commitsBefore);
+    expect(dry.after.dataAsOf).toBe("2027-01-31");
+    expect(dry.after.segments).toEqual(["Norte", "Centro"]);
+    expect(dry.warnings.join(" ")).toMatch(/ya no aparecen/);
+
+    const done = await store.updateDataFromTable("operacion-de-flota", header, rows, { dryRun: false });
+    expect(done.committed).toBe(true);
+    const html = gh.files().get("content/dashboards/operacion-de-flota.html")!;
+    const spec = extractSpec(html);
+    expect(spec.months).toEqual(["2026-12", "2027-01"]);
+    expect(spec.rows).toHaveLength(4);
+    expect(html.replace(/<script id="dashboard-spec"[\s\S]*?<\/script>/, "")).toBe(TEMPLATE.replace(/<script id="dashboard-spec"[\s\S]*?<\/script>/, ""));
+    const cat = await store.readCatalog();
+    expect(cat.dashboards.find((d) => d.slug === "operacion-de-flota")?.dataAsOf).toBe("2027-01-31");
+    await expect(store.updateDataFromTable("operacion-de-flota", ["mes", "km"], rows, { dryRun: true })).rejects.toThrow(/estructura/);
   });
 });
 

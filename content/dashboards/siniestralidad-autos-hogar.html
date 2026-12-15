@@ -100,20 +100,52 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
 </head>
 <body>
 <main id="root"></main>
-<script>window.SPEC = {"slug":"siniestralidad-autos-hogar","title":"Siniestralidad por ramo","client":"Demo Alfa Seguros","description":"Primas, siniestros pagados e índice de siniestralidad de los ramos de autos, hogar, vida y salud.","dataAsOf":"2026-11-30","source":"Datos sintéticos generados para demostración","dimensionLabel":"Ramo","allLabel":"Todos los ramos","segments":["Autos","Hogar","Vida","Salud"],"measures":{"primas":{"label":"Primas emitidas","format":"money","agg":"sum"},"siniestros":{"label":"Siniestros pagados","format":"money","agg":"sum","higherIsBetter":false},"indice":{"label":"Índice de siniestralidad","format":"pct","agg":"avg","weight":"primas","higherIsBetter":false,"zeroBase":false},"polizas":{"label":"Pólizas vigentes","format":"int","agg":"avg"}},"kpis":[{"measure":"primas"},{"measure":"siniestros"},{"measure":"indice"},{"measure":"polizas"}],"line":{"measure":"indice","title":"Índice de siniestralidad mensual","subtitle":"Siniestros pagados sobre primas emitidas, por ramo"},"bars":{"measure":"primas","title":"Primas por ramo","subtitle":"Total del periodo seleccionado"},"table":{"title":"Resumen por ramo","subtitle":"Haz clic en un encabezado para ordenar","measures":["primas","siniestros","indice","polizas"]},"defaultMonths":12,"months":["2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"rows":[{"m":"2024-12","s":"Autos","v":{"primas":6475155.36,"siniestros":3132516.41,"indice":65.24,"polizas":53352.17}},{"m":"2024-12","s":"Hogar","v":{"primas":2993097.4,"siniestros":1073505.92,"indice":46.53,"polizas":42398.28}},{"m":"2024-12","s":"Vida","v":{"primas":4728156.72,"siniestros":1435718.39,"indice":51.78,"polizas":23132.71}},{"m":"2024-12","s":"Salud","v":{"primas":3963253.92,"siniestros":2198306.6,"indice":63.86,"polizas":30464.5}},{"m":"2025-01","s":"Autos","v":{"primas":6657434.78,"siniestros":3105372.99,"indice":64.06,"polizas":53406.16}},{"m":"2025-01","s":"Hogar","v":{"primas":3192388.92,"siniestros":1033476.03,"indice":44.68,"polizas":42497.57}},{"m":"2025-01","s":"Vida","v":{"primas":4701072.1,"siniestros":1604978.2,"indice":50.2,"polizas":23113.4}},{"m":"2025-01","s":"Salud","v":{"primas":4144337.61,"siniestros":2018440.1,"indice":64.82,"polizas":31075.77}},{"m":"2025-02","s":"Autos","v":{"primas":7245371.94,"siniestros":3020486,"indice":66.18,"polizas":53814.6}},{"m":"2025-02","s":"Hogar","v":{"primas":3158913.97,"siniestros":997102.58,"indice":48.62,"polizas":42319.4}},{"m":"2025-02","s":"Vida","v":{"primas":4757994.42,"siniestros":1436876.55,"indice":54.97,"polizas":23196.54}},{"m":"2025-02","s":"Salud","v":{"primas":3800854.51,"siniestros":2077586.75,"indice":60.78,"polizas":31014.2}},{"m":"2025-03","s":"Autos","v":{"primas":7045734.77,"siniestros":3313437.06,"indice":71.22,"polizas":54153.93}},{"m":"2025-03","s":"Hogar","v":{"primas":3079026.47,"siniestros":1106964.32,"indice":49.8,"polizas":42743.02}},{"m":"2025-03","s":"Vida","v":{"primas":4780396.29,"siniestros":1591320.97,"indice":48.36,"polizas":23413.88}},{"m":"2025-03","s":"Salud","v":{"primas":3897389.42,"siniestros":1919864.61,"indice":59.34,"polizas":31090.74}},{"m":"2025-04","s":"Autos","v":{"primas":7143818.49,"siniestros":3134638.14,"indice":65.94,"polizas":54563.15}},{"m":"2025-04","s":"Hogar","v":{"primas":3146816.87,"siniestros":1081320.29,"indice":43.07,"polizas":42520.78}},{"m":"2025-04","s":"Vida","v":{"primas":4862351.09,"siniestros":1354806.62,"indice":49.88,"polizas":23333.05}},{"m":"2025-04","s":"Salud","v":{"primas":3790366.61,"siniestros":1725466.75,"indice":58.18,"polizas":30975.8}},{"m":"2025-05","s":"Autos","v":{"primas":7272704.98,"siniestros":3394850.18,"indice":64.54,"polizas":55238.22}},{"m":"2025-05","s":"Hogar","v":{"primas":3130288.07,"siniestros":1031535.55,"indice":44.12,"polizas":42904.18}},{"m":"2025-05","s":"Vida","v":{"primas":4476814.92,"siniestros":1348450.71,"indice":46.41,"polizas":23104.55}},{"m":"2025-05","s":"Salud","v":{"primas":3709262.67,"siniestros":1888849.64,"indice":57.82,"polizas":30928}},{"m":"2025-06","s":"Autos","v":{"primas":6727684.23,"siniestros":2880989.41,"indice":65.28,"polizas":55355.4}},{"m":"2025-06","s":"Hogar","v":{"primas":2830664.63,"siniestros":941312.36,"indice":42.13,"polizas":42841.6}},{"m":"2025-06","s":"Vida","v":{"primas":4361957.72,"siniestros":1424098.15,"indice":42.42,"polizas":23474.33}},{"m":"2025-06","s":"Salud","v":{"primas":3719190.06,"siniestros":1824102.9,"indice":54.89,"polizas":30942.62}},{"m":"2025-07","s":"Autos","v":{"primas":6818069.94,"siniestros":2815170.98,"indice":62.28,"polizas":54357.94}},{"m":"2025-07","s":"Hogar","v":{"primas":2886654.96,"siniestros":963839.24,"indice":39.52,"polizas":42984.81}},{"m":"2025-07","s":"Vida","v":{"primas":4548040.89,"siniestros":1323098.26,"indice":43.08,"polizas":23266.56}},{"m":"2025-07","s":"Salud","v":{"primas":3723177.45,"siniestros":1616444.5,"indice":53.98,"polizas":31423.41}},{"m":"2025-08","s":"Autos","v":{"primas":6950093.63,"siniestros":2999674.73,"indice":62.04,"polizas":54597.49}},{"m":"2025-08","s":"Hogar","v":{"primas":2843508.28,"siniestros":879246.49,"indice":37.82,"polizas":42898.6}},{"m":"2025-08","s":"Vida","v":{"primas":4500452.73,"siniestros":1465210.34,"indice":47.42,"polizas":23658.16}},{"m":"2025-08","s":"Salud","v":{"primas":3894979.99,"siniestros":1931942.66,"indice":58.05,"polizas":31784.76}},{"m":"2025-09","s":"Autos","v":{"primas":6811823.39,"siniestros":2866544.47,"indice":59.35,"polizas":55172.96}},{"m":"2025-09","s":"Hogar","v":{"primas":2990056.72,"siniestros":1000188.97,"indice":39.52,"polizas":43228.96}},{"m":"2025-09","s":"Vida","v":{"primas":4628648.83,"siniestros":1462879.64,"indice":43.08,"polizas":23531.73}},{"m":"2025-09","s":"Salud","v":{"primas":3954362.82,"siniestros":1930794.09,"indice":56.19,"polizas":31997.25}},{"m":"2025-10","s":"Autos","v":{"primas":6827200.06,"siniestros":2733655.86,"indice":59.54,"polizas":55196.38}},{"m":"2025-10","s":"Hogar","v":{"primas":2950089.95,"siniestros":1007241.37,"indice":41.49,"polizas":43348.89}},{"m":"2025-10","s":"Vida","v":{"primas":4792104.37,"siniestros":1458179.96,"indice":45.27,"polizas":23921.63}},{"m":"2025-10","s":"Salud","v":{"primas":4206359.19,"siniestros":2028846.27,"indice":61,"polizas":31895.28}},{"m":"2025-11","s":"Autos","v":{"primas":7058375.35,"siniestros":3005564.06,"indice":63.56,"polizas":55792.57}},{"m":"2025-11","s":"Hogar","v":{"primas":3163356.65,"siniestros":1111408.29,"indice":45.01,"polizas":44264.71}},{"m":"2025-11","s":"Vida","v":{"primas":4830477.9,"siniestros":1702498.89,"indice":51.71,"polizas":24321.09}},{"m":"2025-11","s":"Salud","v":{"primas":4416901.66,"siniestros":2138599.07,"indice":62.7,"polizas":32168.96}},{"m":"2025-12","s":"Autos","v":{"primas":7295830.79,"siniestros":3353868.02,"indice":64.04,"polizas":56039.7}},{"m":"2025-12","s":"Hogar","v":{"primas":3307578.75,"siniestros":1108450.86,"indice":41.87,"polizas":44567.79}},{"m":"2025-12","s":"Vida","v":{"primas":5096995.91,"siniestros":1601989.98,"indice":53.38,"polizas":24619.57}},{"m":"2025-12","s":"Salud","v":{"primas":4275795.54,"siniestros":2184338.08,"indice":62.63,"polizas":32311.98}},{"m":"2026-01","s":"Autos","v":{"primas":7573185.51,"siniestros":3563506.25,"indice":66.24,"polizas":56865.94}},{"m":"2026-01","s":"Hogar","v":{"primas":3356102.83,"siniestros":1061669.61,"indice":44.45,"polizas":44863.9}},{"m":"2026-01","s":"Vida","v":{"primas":5546535.62,"siniestros":1608070.13,"indice":49.6,"polizas":24524.98}},{"m":"2026-01","s":"Salud","v":{"primas":4209005.65,"siniestros":2154124.17,"indice":60.7,"polizas":32752.29}},{"m":"2026-02","s":"Autos","v":{"primas":7428979.82,"siniestros":3528725.53,"indice":67.66,"polizas":56967.25}},{"m":"2026-02","s":"Hogar","v":{"primas":3315502.29,"siniestros":1143362.65,"indice":45.34,"polizas":45136.61}},{"m":"2026-02","s":"Vida","v":{"primas":5492731.5,"siniestros":1633873.54,"indice":51.98,"polizas":24474.06}},{"m":"2026-02","s":"Salud","v":{"primas":4230608.3,"siniestros":2117715.5,"indice":59.99,"polizas":32884.19}},{"m":"2026-03","s":"Autos","v":{"primas":7993112.17,"siniestros":3676544.83,"indice":68.92,"polizas":57729.5}},{"m":"2026-03","s":"Hogar","v":{"primas":3306218.21,"siniestros":1079663.42,"indice":45.49,"polizas":45535.58}},{"m":"2026-03","s":"Vida","v":{"primas":5157249.23,"siniestros":1508801.97,"indice":50.8,"polizas":24596.25}},{"m":"2026-03","s":"Salud","v":{"primas":4028933.06,"siniestros":1910055.02,"indice":60.71,"polizas":32555.9}},{"m":"2026-04","s":"Autos","v":{"primas":7698166.8,"siniestros":3406704,"indice":63.85,"polizas":57844.85}},{"m":"2026-04","s":"Hogar","v":{"primas":3314742.4,"siniestros":1134921.13,"indice":43.94,"polizas":45671.84}},{"m":"2026-04","s":"Vida","v":{"primas":4972167.76,"siniestros":1552945.95,"indice":48.1,"polizas":24523.37}},{"m":"2026-04","s":"Salud","v":{"primas":4181288.18,"siniestros":1732013.44,"indice":55.21,"polizas":32980.45}},{"m":"2026-05","s":"Autos","v":{"primas":7761895.18,"siniestros":3631994.55,"indice":66.03,"polizas":58466.32}},{"m":"2026-05","s":"Hogar","v":{"primas":3201733.9,"siniestros":1046888.22,"indice":41.77,"polizas":45548.14}},{"m":"2026-05","s":"Vida","v":{"primas":4751650.97,"siniestros":1556450.48,"indice":42.98,"polizas":24936.91}},{"m":"2026-05","s":"Salud","v":{"primas":4009601.81,"siniestros":1940981.79,"indice":57.2,"polizas":32936.64}},{"m":"2026-06","s":"Autos","v":{"primas":7820549.95,"siniestros":3400609.64,"indice":61.77,"polizas":57712.41}},{"m":"2026-06","s":"Hogar","v":{"primas":3179793.75,"siniestros":944491.55,"indice":38.15,"polizas":45402.99}},{"m":"2026-06","s":"Vida","v":{"primas":5108911.26,"siniestros":1440361.03,"indice":42.37,"polizas":24714.46}},{"m":"2026-06","s":"Salud","v":{"primas":3978502.48,"siniestros":1954737.15,"indice":51.68,"polizas":33043.58}},{"m":"2026-07","s":"Autos","v":{"primas":7329183.48,"siniestros":3110010.39,"indice":60.88,"polizas":57842.1}},{"m":"2026-07","s":"Hogar","v":{"primas":3104032.42,"siniestros":902858.67,"indice":35.94,"polizas":45816.69}},{"m":"2026-07","s":"Vida","v":{"primas":5086556.1,"siniestros":1398438.23,"indice":40.96,"polizas":24805.05}},{"m":"2026-07","s":"Salud","v":{"primas":4095505.91,"siniestros":1752055.22,"indice":52.03,"polizas":33047.32}},{"m":"2026-08","s":"Autos","v":{"primas":7052639.12,"siniestros":3067073.98,"indice":59.18,"polizas":58320.51}},{"m":"2026-08","s":"Hogar","v":{"primas":3069371.64,"siniestros":882077.91,"indice":35.89,"polizas":45277.77}},{"m":"2026-08","s":"Vida","v":{"primas":4729287.16,"siniestros":1380468.87,"indice":41.71,"polizas":25094.71}},{"m":"2026-08","s":"Salud","v":{"primas":4221300.33,"siniestros":1811665.83,"indice":55.04,"polizas":33611.49}},{"m":"2026-09","s":"Autos","v":{"primas":7125085.18,"siniestros":2911527.98,"indice":59.87,"polizas":58678.4}},{"m":"2026-09","s":"Hogar","v":{"primas":3152270.75,"siniestros":1066771.06,"indice":38.54,"polizas":45625.46}},{"m":"2026-09","s":"Vida","v":{"primas":4986214.7,"siniestros":1416706.54,"indice":42.33,"polizas":25023.63}},{"m":"2026-09","s":"Salud","v":{"primas":4330695.3,"siniestros":2106436.75,"indice":58.22,"polizas":33683.03}},{"m":"2026-10","s":"Autos","v":{"primas":7381367.89,"siniestros":2854298.95,"indice":58.1,"polizas":58430.03}},{"m":"2026-10","s":"Hogar","v":{"primas":3178062.96,"siniestros":1083411.4,"indice":37.14,"polizas":46165.09}},{"m":"2026-10","s":"Vida","v":{"primas":5127365.7,"siniestros":1425869.85,"indice":47.07,"polizas":25685.15}},{"m":"2026-10","s":"Salud","v":{"primas":4606793.21,"siniestros":2166996.25,"indice":58.2,"polizas":33806.19}},{"m":"2026-11","s":"Autos","v":{"primas":7205566.28,"siniestros":2948951.16,"indice":62.57,"polizas":59293.66}},{"m":"2026-11","s":"Hogar","v":{"primas":3423849.47,"siniestros":1029436.5,"indice":43.31,"polizas":46668.9}},{"m":"2026-11","s":"Vida","v":{"primas":5474654.55,"siniestros":1507030.99,"indice":50.24,"polizas":25673.67}},{"m":"2026-11","s":"Salud","v":{"primas":4525000.21,"siniestros":2075870.35,"indice":59.75,"polizas":34072.81}}]};</script>
+<script id="dashboard-spec" type="application/json">{"slug":"siniestralidad-autos-hogar","title":{"es":"Siniestralidad por ramo","en":"Loss ratio by line of business"},"client":"Demo Alfa Seguros","description":{"es":"Primas, siniestros pagados e índice de siniestralidad de los ramos de autos, hogar, vida y salud.","en":"Written premiums, paid claims and loss ratio for auto, home, life and health insurance."},"dataAsOf":"2026-11-30","source":{"es":"Datos sintéticos generados para demostración","en":"Synthetic data generated for demonstration"},"dimensionLabel":{"es":"Ramo","en":"Line"},"allLabel":{"es":"Todos los ramos","en":"All lines"},"segments":["Autos","Hogar","Vida","Salud"],"segmentLabels":{"Autos":{"es":"Autos","en":"Auto"},"Hogar":{"es":"Hogar","en":"Home"},"Vida":{"es":"Vida","en":"Life"},"Salud":{"es":"Salud","en":"Health"}},"measures":{"primas":{"label":{"es":"Primas emitidas","en":"Written premiums"},"format":"money","agg":"sum"},"siniestros":{"label":{"es":"Siniestros pagados","en":"Paid claims"},"format":"money","agg":"sum","higherIsBetter":false},"indice":{"label":{"es":"Índice de siniestralidad","en":"Loss ratio"},"format":"pct","agg":"avg","weight":"primas","higherIsBetter":false,"zeroBase":false},"polizas":{"label":{"es":"Pólizas vigentes","en":"Policies in force"},"format":"int","agg":"avg"}},"kpis":[{"measure":"primas"},{"measure":"siniestros"},{"measure":"indice"},{"measure":"polizas"}],"line":{"measure":"indice","title":{"es":"Índice de siniestralidad mensual","en":"Monthly loss ratio"},"subtitle":{"es":"Siniestros pagados sobre primas emitidas, por ramo","en":"Paid claims over written premiums, by line"}},"bars":{"measure":"primas","title":{"es":"Primas por ramo","en":"Premiums by line"},"subtitle":{"es":"Total del periodo seleccionado","en":"Total for the selected period"}},"table":{"title":{"es":"Resumen por ramo","en":"Summary by line"},"subtitle":{"es":"Haz clic en un encabezado para ordenar","en":"Click a header to sort"},"measures":["primas","siniestros","indice","polizas"]},"defaultMonths":12,"months":["2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"rows":[{"m":"2024-12","s":"Autos","v":{"primas":6475155.36,"siniestros":3132516.41,"indice":65.24,"polizas":53352.17}},{"m":"2024-12","s":"Hogar","v":{"primas":2993097.4,"siniestros":1073505.92,"indice":46.53,"polizas":42398.28}},{"m":"2024-12","s":"Vida","v":{"primas":4728156.72,"siniestros":1435718.39,"indice":51.78,"polizas":23132.71}},{"m":"2024-12","s":"Salud","v":{"primas":3963253.92,"siniestros":2198306.6,"indice":63.86,"polizas":30464.5}},{"m":"2025-01","s":"Autos","v":{"primas":6657434.78,"siniestros":3105372.99,"indice":64.06,"polizas":53406.16}},{"m":"2025-01","s":"Hogar","v":{"primas":3192388.92,"siniestros":1033476.03,"indice":44.68,"polizas":42497.57}},{"m":"2025-01","s":"Vida","v":{"primas":4701072.1,"siniestros":1604978.2,"indice":50.2,"polizas":23113.4}},{"m":"2025-01","s":"Salud","v":{"primas":4144337.61,"siniestros":2018440.1,"indice":64.82,"polizas":31075.77}},{"m":"2025-02","s":"Autos","v":{"primas":7245371.94,"siniestros":3020486,"indice":66.18,"polizas":53814.6}},{"m":"2025-02","s":"Hogar","v":{"primas":3158913.97,"siniestros":997102.58,"indice":48.62,"polizas":42319.4}},{"m":"2025-02","s":"Vida","v":{"primas":4757994.42,"siniestros":1436876.55,"indice":54.97,"polizas":23196.54}},{"m":"2025-02","s":"Salud","v":{"primas":3800854.51,"siniestros":2077586.75,"indice":60.78,"polizas":31014.2}},{"m":"2025-03","s":"Autos","v":{"primas":7045734.77,"siniestros":3313437.06,"indice":71.22,"polizas":54153.93}},{"m":"2025-03","s":"Hogar","v":{"primas":3079026.47,"siniestros":1106964.32,"indice":49.8,"polizas":42743.02}},{"m":"2025-03","s":"Vida","v":{"primas":4780396.29,"siniestros":1591320.97,"indice":48.36,"polizas":23413.88}},{"m":"2025-03","s":"Salud","v":{"primas":3897389.42,"siniestros":1919864.61,"indice":59.34,"polizas":31090.74}},{"m":"2025-04","s":"Autos","v":{"primas":7143818.49,"siniestros":3134638.14,"indice":65.94,"polizas":54563.15}},{"m":"2025-04","s":"Hogar","v":{"primas":3146816.87,"siniestros":1081320.29,"indice":43.07,"polizas":42520.78}},{"m":"2025-04","s":"Vida","v":{"primas":4862351.09,"siniestros":1354806.62,"indice":49.88,"polizas":23333.05}},{"m":"2025-04","s":"Salud","v":{"primas":3790366.61,"siniestros":1725466.75,"indice":58.18,"polizas":30975.8}},{"m":"2025-05","s":"Autos","v":{"primas":7272704.98,"siniestros":3394850.18,"indice":64.54,"polizas":55238.22}},{"m":"2025-05","s":"Hogar","v":{"primas":3130288.07,"siniestros":1031535.55,"indice":44.12,"polizas":42904.18}},{"m":"2025-05","s":"Vida","v":{"primas":4476814.92,"siniestros":1348450.71,"indice":46.41,"polizas":23104.55}},{"m":"2025-05","s":"Salud","v":{"primas":3709262.67,"siniestros":1888849.64,"indice":57.82,"polizas":30928}},{"m":"2025-06","s":"Autos","v":{"primas":6727684.23,"siniestros":2880989.41,"indice":65.28,"polizas":55355.4}},{"m":"2025-06","s":"Hogar","v":{"primas":2830664.63,"siniestros":941312.36,"indice":42.13,"polizas":42841.6}},{"m":"2025-06","s":"Vida","v":{"primas":4361957.72,"siniestros":1424098.15,"indice":42.42,"polizas":23474.33}},{"m":"2025-06","s":"Salud","v":{"primas":3719190.06,"siniestros":1824102.9,"indice":54.89,"polizas":30942.62}},{"m":"2025-07","s":"Autos","v":{"primas":6818069.94,"siniestros":2815170.98,"indice":62.28,"polizas":54357.94}},{"m":"2025-07","s":"Hogar","v":{"primas":2886654.96,"siniestros":963839.24,"indice":39.52,"polizas":42984.81}},{"m":"2025-07","s":"Vida","v":{"primas":4548040.89,"siniestros":1323098.26,"indice":43.08,"polizas":23266.56}},{"m":"2025-07","s":"Salud","v":{"primas":3723177.45,"siniestros":1616444.5,"indice":53.98,"polizas":31423.41}},{"m":"2025-08","s":"Autos","v":{"primas":6950093.63,"siniestros":2999674.73,"indice":62.04,"polizas":54597.49}},{"m":"2025-08","s":"Hogar","v":{"primas":2843508.28,"siniestros":879246.49,"indice":37.82,"polizas":42898.6}},{"m":"2025-08","s":"Vida","v":{"primas":4500452.73,"siniestros":1465210.34,"indice":47.42,"polizas":23658.16}},{"m":"2025-08","s":"Salud","v":{"primas":3894979.99,"siniestros":1931942.66,"indice":58.05,"polizas":31784.76}},{"m":"2025-09","s":"Autos","v":{"primas":6811823.39,"siniestros":2866544.47,"indice":59.35,"polizas":55172.96}},{"m":"2025-09","s":"Hogar","v":{"primas":2990056.72,"siniestros":1000188.97,"indice":39.52,"polizas":43228.96}},{"m":"2025-09","s":"Vida","v":{"primas":4628648.83,"siniestros":1462879.64,"indice":43.08,"polizas":23531.73}},{"m":"2025-09","s":"Salud","v":{"primas":3954362.82,"siniestros":1930794.09,"indice":56.19,"polizas":31997.25}},{"m":"2025-10","s":"Autos","v":{"primas":6827200.06,"siniestros":2733655.86,"indice":59.54,"polizas":55196.38}},{"m":"2025-10","s":"Hogar","v":{"primas":2950089.95,"siniestros":1007241.37,"indice":41.49,"polizas":43348.89}},{"m":"2025-10","s":"Vida","v":{"primas":4792104.37,"siniestros":1458179.96,"indice":45.27,"polizas":23921.63}},{"m":"2025-10","s":"Salud","v":{"primas":4206359.19,"siniestros":2028846.27,"indice":61,"polizas":31895.28}},{"m":"2025-11","s":"Autos","v":{"primas":7058375.35,"siniestros":3005564.06,"indice":63.56,"polizas":55792.57}},{"m":"2025-11","s":"Hogar","v":{"primas":3163356.65,"siniestros":1111408.29,"indice":45.01,"polizas":44264.71}},{"m":"2025-11","s":"Vida","v":{"primas":4830477.9,"siniestros":1702498.89,"indice":51.71,"polizas":24321.09}},{"m":"2025-11","s":"Salud","v":{"primas":4416901.66,"siniestros":2138599.07,"indice":62.7,"polizas":32168.96}},{"m":"2025-12","s":"Autos","v":{"primas":7295830.79,"siniestros":3353868.02,"indice":64.04,"polizas":56039.7}},{"m":"2025-12","s":"Hogar","v":{"primas":3307578.75,"siniestros":1108450.86,"indice":41.87,"polizas":44567.79}},{"m":"2025-12","s":"Vida","v":{"primas":5096995.91,"siniestros":1601989.98,"indice":53.38,"polizas":24619.57}},{"m":"2025-12","s":"Salud","v":{"primas":4275795.54,"siniestros":2184338.08,"indice":62.63,"polizas":32311.98}},{"m":"2026-01","s":"Autos","v":{"primas":7573185.51,"siniestros":3563506.25,"indice":66.24,"polizas":56865.94}},{"m":"2026-01","s":"Hogar","v":{"primas":3356102.83,"siniestros":1061669.61,"indice":44.45,"polizas":44863.9}},{"m":"2026-01","s":"Vida","v":{"primas":5546535.62,"siniestros":1608070.13,"indice":49.6,"polizas":24524.98}},{"m":"2026-01","s":"Salud","v":{"primas":4209005.65,"siniestros":2154124.17,"indice":60.7,"polizas":32752.29}},{"m":"2026-02","s":"Autos","v":{"primas":7428979.82,"siniestros":3528725.53,"indice":67.66,"polizas":56967.25}},{"m":"2026-02","s":"Hogar","v":{"primas":3315502.29,"siniestros":1143362.65,"indice":45.34,"polizas":45136.61}},{"m":"2026-02","s":"Vida","v":{"primas":5492731.5,"siniestros":1633873.54,"indice":51.98,"polizas":24474.06}},{"m":"2026-02","s":"Salud","v":{"primas":4230608.3,"siniestros":2117715.5,"indice":59.99,"polizas":32884.19}},{"m":"2026-03","s":"Autos","v":{"primas":7993112.17,"siniestros":3676544.83,"indice":68.92,"polizas":57729.5}},{"m":"2026-03","s":"Hogar","v":{"primas":3306218.21,"siniestros":1079663.42,"indice":45.49,"polizas":45535.58}},{"m":"2026-03","s":"Vida","v":{"primas":5157249.23,"siniestros":1508801.97,"indice":50.8,"polizas":24596.25}},{"m":"2026-03","s":"Salud","v":{"primas":4028933.06,"siniestros":1910055.02,"indice":60.71,"polizas":32555.9}},{"m":"2026-04","s":"Autos","v":{"primas":7698166.8,"siniestros":3406704,"indice":63.85,"polizas":57844.85}},{"m":"2026-04","s":"Hogar","v":{"primas":3314742.4,"siniestros":1134921.13,"indice":43.94,"polizas":45671.84}},{"m":"2026-04","s":"Vida","v":{"primas":4972167.76,"siniestros":1552945.95,"indice":48.1,"polizas":24523.37}},{"m":"2026-04","s":"Salud","v":{"primas":4181288.18,"siniestros":1732013.44,"indice":55.21,"polizas":32980.45}},{"m":"2026-05","s":"Autos","v":{"primas":7761895.18,"siniestros":3631994.55,"indice":66.03,"polizas":58466.32}},{"m":"2026-05","s":"Hogar","v":{"primas":3201733.9,"siniestros":1046888.22,"indice":41.77,"polizas":45548.14}},{"m":"2026-05","s":"Vida","v":{"primas":4751650.97,"siniestros":1556450.48,"indice":42.98,"polizas":24936.91}},{"m":"2026-05","s":"Salud","v":{"primas":4009601.81,"siniestros":1940981.79,"indice":57.2,"polizas":32936.64}},{"m":"2026-06","s":"Autos","v":{"primas":7820549.95,"siniestros":3400609.64,"indice":61.77,"polizas":57712.41}},{"m":"2026-06","s":"Hogar","v":{"primas":3179793.75,"siniestros":944491.55,"indice":38.15,"polizas":45402.99}},{"m":"2026-06","s":"Vida","v":{"primas":5108911.26,"siniestros":1440361.03,"indice":42.37,"polizas":24714.46}},{"m":"2026-06","s":"Salud","v":{"primas":3978502.48,"siniestros":1954737.15,"indice":51.68,"polizas":33043.58}},{"m":"2026-07","s":"Autos","v":{"primas":7329183.48,"siniestros":3110010.39,"indice":60.88,"polizas":57842.1}},{"m":"2026-07","s":"Hogar","v":{"primas":3104032.42,"siniestros":902858.67,"indice":35.94,"polizas":45816.69}},{"m":"2026-07","s":"Vida","v":{"primas":5086556.1,"siniestros":1398438.23,"indice":40.96,"polizas":24805.05}},{"m":"2026-07","s":"Salud","v":{"primas":4095505.91,"siniestros":1752055.22,"indice":52.03,"polizas":33047.32}},{"m":"2026-08","s":"Autos","v":{"primas":7052639.12,"siniestros":3067073.98,"indice":59.18,"polizas":58320.51}},{"m":"2026-08","s":"Hogar","v":{"primas":3069371.64,"siniestros":882077.91,"indice":35.89,"polizas":45277.77}},{"m":"2026-08","s":"Vida","v":{"primas":4729287.16,"siniestros":1380468.87,"indice":41.71,"polizas":25094.71}},{"m":"2026-08","s":"Salud","v":{"primas":4221300.33,"siniestros":1811665.83,"indice":55.04,"polizas":33611.49}},{"m":"2026-09","s":"Autos","v":{"primas":7125085.18,"siniestros":2911527.98,"indice":59.87,"polizas":58678.4}},{"m":"2026-09","s":"Hogar","v":{"primas":3152270.75,"siniestros":1066771.06,"indice":38.54,"polizas":45625.46}},{"m":"2026-09","s":"Vida","v":{"primas":4986214.7,"siniestros":1416706.54,"indice":42.33,"polizas":25023.63}},{"m":"2026-09","s":"Salud","v":{"primas":4330695.3,"siniestros":2106436.75,"indice":58.22,"polizas":33683.03}},{"m":"2026-10","s":"Autos","v":{"primas":7381367.89,"siniestros":2854298.95,"indice":58.1,"polizas":58430.03}},{"m":"2026-10","s":"Hogar","v":{"primas":3178062.96,"siniestros":1083411.4,"indice":37.14,"polizas":46165.09}},{"m":"2026-10","s":"Vida","v":{"primas":5127365.7,"siniestros":1425869.85,"indice":47.07,"polizas":25685.15}},{"m":"2026-10","s":"Salud","v":{"primas":4606793.21,"siniestros":2166996.25,"indice":58.2,"polizas":33806.19}},{"m":"2026-11","s":"Autos","v":{"primas":7205566.28,"siniestros":2948951.16,"indice":62.57,"polizas":59293.66}},{"m":"2026-11","s":"Hogar","v":{"primas":3423849.47,"siniestros":1029436.5,"indice":43.31,"polizas":46668.9}},{"m":"2026-11","s":"Vida","v":{"primas":5474654.55,"siniestros":1507030.99,"indice":50.24,"polizas":25673.67}},{"m":"2026-11","s":"Salud","v":{"primas":4525000.21,"siniestros":2075870.35,"indice":59.75,"polizas":34072.81}}]}</script>
 <script>
 /* Runtime de los dashboards de demostración: SVG + JS sin dependencias externas.
  * Lee window.SPEC (incrustado en el HTML) y pinta KPIs, una línea de tendencia,
  * barras por segmento y una tabla, con filtros de segmento y periodo.
- * Todos los datos son FICTICIOS y se generan con una semilla fija. */
+ * Todos los datos son FICTICIOS y se generan con una semilla fija.
+ * Idioma: usa window.PORTAL_LANG ("es" | "en") que inyecta el visor del portal; si no existe,
+ * el idioma del navegador. Todos los textos del SPEC vienen como { es, en }. */
 (function () {
   "use strict";
-  var S = window.SPEC;
+  // Datos y textos: bloque JSON con id dashboard-spec (lo reemplaza el conector al actualizar desde Excel).
+  var S = JSON.parse(document.getElementById("dashboard-spec").textContent);
+  var LANG = window.PORTAL_LANG === "en" || window.PORTAL_LANG === "es" ? window.PORTAL_LANG : ((navigator.language || "es").slice(0, 2) === "en" ? "en" : "es");
+  document.documentElement.lang = LANG;
+  var LOC = LANG === "en" ? "en-US" : "es";
+  /** Texto en el idioma activo: acepta "texto" o { es, en }. */
+  function T(x) { return x == null ? "" : typeof x === "string" ? x : (x[LANG] || x.es || ""); }
+  var UI = {
+    es: {
+      noPrev: "Sin periodo anterior para comparar",
+      vsPrev: function (n) { return " vs. los " + n + " meses anteriores"; },
+      equals: "Equivale a ",
+      showTable: "Ver tabla", showChart: "Ver gráfico",
+      month: "Mes", period: "Periodo", lastMonths: function (n) { return "Últimos " + n + " meses"; },
+      csv: "Descargar CSV", showing: "Mostrando ", ofRange: ", de ", to: " a ",
+      source: "Fuente: ", cutoff: ". Corte de datos: ", demo: "Datos ficticios de demostración",
+      days: " días", csvMonth: "mes", sortHint: "Haz clic en un encabezado para ordenar"
+    },
+    en: {
+      noPrev: "No previous period to compare",
+      vsPrev: function (n) { return " vs. the previous " + n + " months"; },
+      equals: "Equals ",
+      showTable: "Show table", showChart: "Show chart",
+      month: "Month", period: "Period", lastMonths: function (n) { return "Last " + n + " months"; },
+      csv: "Download CSV", showing: "Showing ", ofRange: ", ", to: " to ",
+      source: "Source: ", cutoff: ". Data as of ", demo: "Fictitious demo data",
+      days: " days", csvMonth: "month", sortHint: "Click a header to sort"
+    }
+  }[LANG];
+  /** Etiqueta visible de un segmento (los datos usan el identificador). */
+  function SL(s) { return T((S.segmentLabels || {})[s]) || s; }
   var NS = "http://www.w3.org/2000/svg";
-  var nf0 = new Intl.NumberFormat("es", { maximumFractionDigits: 0 });
-  var nf1 = new Intl.NumberFormat("es", { maximumFractionDigits: 1 });
-  var cf = new Intl.NumberFormat("es", { notation: "compact", maximumFractionDigits: 1 });
-  var mf = new Intl.DateTimeFormat("es", { month: "short", year: "2-digit", timeZone: "UTC" });
+  var nf0 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 });
+  var nf1 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1 });
+  var cf = new Intl.NumberFormat(LOC, { notation: "compact", maximumFractionDigits: 1 });
+  var mf = new Intl.DateTimeFormat(LOC, { month: "short", year: "2-digit", timeZone: "UTC" });
 
   var state = { segment: "", months: S.defaultMonths || 12 };
 
@@ -143,7 +175,7 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
       case "liters": return (long ? nf0.format(v) : cf.format(v)) + " L (" + cf.format(v * 0.264172) + " gal)";
       case "kg": return (long ? nf0.format(v) : cf.format(v)) + " kg (" + cf.format(v * 2.20462) + " lb)";
       case "mwh": return nf1.format(v) + " MWh";
-      case "days": return nf1.format(v) + " días";
+      case "days": return nf1.format(v) + UI.days;
       default: return long ? nf0.format(v) : cf.format(v);
     }
   }
@@ -211,14 +243,14 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
       var delta = prev ? ((cur - prev) / Math.abs(prev)) * 100 : null;
       var good = delta === null ? null : (m.higherIsBetter === false ? delta < 0 : delta > 0);
       var tile = el("div", { class: "kpi" }, [
-        el("p", { class: "kpi__label", text: k.label || m.label }),
+        el("p", { class: "kpi__label", text: T(k.label || m.label) }),
         el("p", { class: "kpi__value", text: cur === null ? "—" : fmtParts(cur, m.format)[0] }),
-        cur !== null && fmtParts(cur, m.format)[1] ? el("p", { class: "kpi__alt", text: "Equivale a " + fmtParts(cur, m.format)[1] }) : null,
+        cur !== null && fmtParts(cur, m.format)[1] ? el("p", { class: "kpi__alt", text: UI.equals + fmtParts(cur, m.format)[1] }) : null,
         delta === null
-          ? el("p", { class: "kpi__delta", text: "Sin periodo anterior para comparar" })
+          ? el("p", { class: "kpi__delta", text: UI.noPrev })
           : el("p", { class: "kpi__delta " + (good ? "is-good" : "is-bad") }, [
               el("span", { "aria-hidden": "true", text: delta >= 0 ? "▲ " : "▼ " }),
-              el("span", { text: (delta >= 0 ? "+" : "") + nf1.format(delta) + " % vs. los " + state.months + " meses anteriores" })
+              el("span", { text: (delta >= 0 ? "+" : "") + nf1.format(delta) + " %" + UI.vsPrev(state.months) })
             ])
       ]);
       box.appendChild(tile);
@@ -232,17 +264,18 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
     var ms = selMonths();
     var segs = state.segment ? [state.segment] : S.segments.slice(0, S.line.maxSeries || 4);
     var series = segs.map(function (s) {
-      return { name: s, color: "var(--s" + (S.segments.indexOf(s) + 1) + ")", values: ms.map(function (mo) { return agg(rowsFor([mo], s), measure); }) };
+      return { name: SL(s), color: "var(--s" + (S.segments.indexOf(s) + 1) + ")", values: ms.map(function (mo) { return agg(rowsFor([mo], s), measure); }) };
     });
-    var W = Math.max(320, Math.round(box.clientWidth || 720)), H = 280, L = 56, R = W < 480 ? 84 : 110, T = 16, B = 30;
+    var W = Math.max(320, Math.round(box.clientWidth || 720)), H = 280, L = 56, R = W < 480 ? 84 : 110, TOP = 16, B = 30;
     var all = [];
-    series.forEach(function (s) { all = all.concat(s.values); });
+    series.forEach(function (s) { all = all.concat(s.values.filter(function (v) { return v !== null; })); });
+    if (!all.length) all = [0];
     var max = Math.max.apply(null, all), min = Math.min.apply(null, all);
     var lo = m.format === "pct" || m.zeroBase === false ? Math.max(0, min - (max - min) * 0.25) : 0;
     var hi = max + (max - lo) * 0.08;
     var x = function (i) { return L + (ms.length === 1 ? 0 : (i / (ms.length - 1)) * (W - L - R)); };
-    var y = function (v) { return T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B); };
-    var svgEl = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": S.line.title });
+    var y = function (v) { return TOP + (1 - (v - lo) / (hi - lo || 1)) * (H - TOP - B); };
+    var svgEl = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": T(S.line.title) });
     for (var g = 0; g <= 4; g++) {
       var gv = lo + ((hi - lo) * g) / 4, gy = y(gv);
       svgEl.appendChild(sv("line", { x1: L, x2: W - R, y1: gy, y2: gy, class: g === 0 ? "base" : "grid" }));
@@ -257,23 +290,31 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
       t.textContent = mf.format(new Date(mo + "-01T00:00:00Z"));
       svgEl.appendChild(t);
     });
-    var ends = series.map(function (s) { return { s: s, y: y(s.values[s.values.length - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+    function lastIdx(s) { for (var j = s.values.length - 1; j >= 0; j--) if (s.values[j] !== null) return j; return -1; }
+    var ends = series.filter(function (s) { return lastIdx(s) >= 0; }).map(function (s) { return { s: s, y: y(s.values[lastIdx(s)]) }; }).sort(function (a, b) { return a.y - b.y; });
     for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
     var labelY = {};
     ends.forEach(function (e) { labelY[e.s.name] = e.y; });
     series.forEach(function (s) {
-      var d = s.values.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
+      var d = "", pen = false;
+      s.values.forEach(function (v, i) {
+        if (v === null) { pen = false; return; }
+        d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " ";
+        pen = true;
+      });
       svgEl.appendChild(sv("path", { d: d, class: "line", style: "stroke:" + s.color }));
+      var li = lastIdx(s);
+      if (li < 0) return;
       var ly = labelY[s.name];
       var lab = sv("text", { x: W - R + 8, y: ly + 4, class: "endlabel" });
       lab.textContent = s.name;
       svgEl.appendChild(lab);
-      svgEl.appendChild(sv("circle", { cx: x(s.values.length - 1), cy: y(s.values[s.values.length - 1]), r: 4, class: "enddot", style: "fill:" + s.color }));
+      svgEl.appendChild(sv("circle", { cx: x(li), cy: y(s.values[li]), r: 4, class: "enddot", style: "fill:" + s.color }));
     });
     // Capa de hover: línea vertical + tooltip con todas las series del mes
-    var cross = sv("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "cross", visibility: "hidden" });
+    var cross = sv("line", { x1: 0, x2: 0, y1: TOP, y2: H - B, class: "cross", visibility: "hidden" });
     svgEl.appendChild(cross);
-    var hit = sv("rect", { x: L - 10, y: T, width: W - L - R + 20, height: H - T - B, fill: "transparent" });
+    var hit = sv("rect", { x: L - 10, y: TOP, width: W - L - R + 20, height: H - TOP - B, fill: "transparent" });
     hit.addEventListener("pointermove", function (ev) {
       var r = svgEl.getBoundingClientRect();
       var px = ((ev.clientX - r.left) / r.width) * W;
@@ -281,7 +322,7 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
       i = Math.max(0, Math.min(ms.length - 1, i));
       cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
       var lines = [mf.format(new Date(ms[i] + "-01T00:00:00Z"))];
-      series.forEach(function (s) { lines.push(s.name + ": " + fmt(s.values[i], m.format, true)); });
+      series.forEach(function (s) { lines.push(s.name + ": " + (s.values[i] === null ? "—" : fmt(s.values[i], m.format, true))); });
       showTip(lines, ev.clientX, ev.clientY);
     });
     hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
@@ -293,9 +334,9 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
       box.appendChild(lg);
     }
     // Vista de tabla (accesibilidad)
-    var head = ["Mes"].concat(series.map(function (s) { return s.name; }));
+    var head = [UI.month].concat(series.map(function (s) { return s.name; }));
     var body = ms.map(function (mo, i) {
-      return [mf.format(new Date(mo + "-01T00:00:00Z"))].concat(series.map(function (s) { return fmt(s.values[i], m.format, true); }));
+      return [mf.format(new Date(mo + "-01T00:00:00Z"))].concat(series.map(function (s) { return s.values[i] === null ? "—" : fmt(s.values[i], m.format, true); }));
     });
     tableBox.replaceChildren(table(head, body));
   }
@@ -305,23 +346,23 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
     box.replaceChildren();
     var measure = S.bars.measure, m = S.measures[measure];
     var ms = selMonths();
-    var data = S.segments.map(function (s) { return { name: s, value: agg(rowsFor(ms, s), measure), idx: S.segments.indexOf(s) + 1 }; });
+    var data = S.segments.map(function (s) { return { id: s, name: SL(s), value: agg(rowsFor(ms, s), measure) || 0, idx: S.segments.indexOf(s) + 1 }; });
     data.sort(function (a, b) { return b.value - a.value; });
-    var max = Math.max.apply(null, data.map(function (d) { return d.value; }));
+    var max = Math.max.apply(null, data.map(function (d) { return d.value; })) || 1;
     var list = el("div", { class: "bars", role: "list" });
     data.forEach(function (d) {
-      var selected = !state.segment || state.segment === d.name;
+      var selected = !state.segment || state.segment === d.id;
       var row = el("div", { class: "bar" + (selected ? "" : " is-dim"), role: "listitem" }, [
         el("span", { class: "bar__name", text: d.name }),
         el("span", { class: "bar__track" }, [el("span", { class: "bar__fill", style: "width:" + Math.max(1, (d.value / max) * 100) + "%;background:var(--s" + d.idx + ")" })]),
         el("span", { class: "bar__value", text: fmt(d.value, m.format) })
       ]);
-      row.addEventListener("pointermove", function (ev) { showTip([d.name, S.bars.title, fmt(d.value, m.format, true)], ev.clientX, ev.clientY); });
+      row.addEventListener("pointermove", function (ev) { showTip([d.name, T(S.bars.title), fmt(d.value, m.format, true)], ev.clientX, ev.clientY); });
       row.addEventListener("pointerleave", hideTip);
       list.appendChild(row);
     });
     box.appendChild(list);
-    tableBox.replaceChildren(table([S.dimensionLabel, m.label], data.map(function (d) { return [d.name, fmt(d.value, m.format, true)]; })));
+    tableBox.replaceChildren(table([T(S.dimensionLabel), T(m.label)], data.map(function (d) { return [d.name, fmt(d.value, m.format, true)]; })));
   }
 
   /* ---------- Tabla de detalle ordenable ---------- */
@@ -331,12 +372,13 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
     var cols = S.table.measures;
     var rows = S.segments
       .filter(function (s) { return !state.segment || s === state.segment; })
-      .map(function (s) { return [s].concat(cols.map(function (c) { return agg(rowsFor(ms, s), c); })); });
+      .map(function (s) { return [SL(s)].concat(cols.map(function (c) { return agg(rowsFor(ms, s), c); })); });
     rows.sort(function (a, b) {
       var va = a[sortState.col], vb = b[sortState.col];
-      return (typeof va === "string" ? va.localeCompare(vb, "es") : va - vb) * sortState.dir;
+      if (typeof va === "string") return va.localeCompare(vb, LOC) * sortState.dir;
+      return ((va === null ? -Infinity : va) - (vb === null ? -Infinity : vb) || 0) * sortState.dir;
     });
-    var head = [S.dimensionLabel].concat(cols.map(function (c) { return S.measures[c].label; }));
+    var head = [T(S.dimensionLabel)].concat(cols.map(function (c) { return T(S.measures[c].label); }));
     var t = el("table", { class: "data" });
     var tr = el("tr");
     head.forEach(function (h, i) {
@@ -352,7 +394,7 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
     var tb = el("tbody");
     rows.forEach(function (r) {
       var row = el("tr");
-      r.forEach(function (v, i) { row.appendChild(el(i === 0 ? "th" : "td", i === 0 ? { scope: "row", text: v } : { text: fmt(v, S.measures[cols[i - 1]].format, true) })); });
+      r.forEach(function (v, i) { row.appendChild(el(i === 0 ? "th" : "td", i === 0 ? { scope: "row", text: v } : { text: v === null ? "—" : fmt(v, S.measures[cols[i - 1]].format, true) })); });
       tb.appendChild(row);
     });
     t.appendChild(tb);
@@ -377,12 +419,12 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
   /* ---------- Exportar CSV (datos filtrados) ---------- */
   function downloadCsv() {
     var keys = Object.keys(S.measures);
-    var lines = [["mes", S.dimensionLabel].concat(keys.map(function (k) { return S.measures[k].label; })).join(";")];
+    var lines = [[UI.csvMonth, T(S.dimensionLabel)].concat(keys.map(function (k) { return T(S.measures[k].label); })).join(LANG === "es" ? ";" : ",")];
     rowsFor(selMonths(), state.segment).forEach(function (r) {
-      lines.push([r.m, r.s].concat(keys.map(function (k) { return String(Math.round(r.v[k] * 100) / 100).replace(".", ","); })).join(";"));
+      lines.push([r.m, SL(r.s)].concat(keys.map(function (k) { var n = String(Math.round(r.v[k] * 100) / 100); return LANG === "es" ? n.replace(".", ",") : n; })).join(LANG === "es" ? ";" : ","));
     });
     var blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    var a = el("a", { href: URL.createObjectURL(blob), download: S.slug + ".csv" });
+    var a = el("a", { href: URL.createObjectURL(blob), download: S.slug + "-" + LANG + ".csv" });
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -392,16 +434,16 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
   function panel(title, subtitle, wide) {
     var chart = el("div", { class: "panel__chart" });
     var tbl = el("div", { class: "panel__table", hidden: "" });
-    var toggle = el("button", { type: "button", class: "ghost", "aria-pressed": "false", text: "Ver tabla" });
+    var toggle = el("button", { type: "button", class: "ghost", "aria-pressed": "false", text: UI.showTable });
     toggle.addEventListener("click", function () {
       var showTable = tbl.hasAttribute("hidden");
       if (showTable) { tbl.removeAttribute("hidden"); chart.setAttribute("hidden", ""); }
       else { chart.removeAttribute("hidden"); tbl.setAttribute("hidden", ""); }
-      toggle.textContent = showTable ? "Ver gráfico" : "Ver tabla";
+      toggle.textContent = showTable ? UI.showChart : UI.showTable;
       toggle.setAttribute("aria-pressed", String(showTable));
     });
     var p = el("section", { class: "panel" + (wide ? " panel--wide" : "") }, [
-      el("header", { class: "panel__head" }, [el("div", {}, [el("h2", { text: title }), el("p", { text: subtitle })]), toggle]),
+      el("header", { class: "panel__head" }, [el("div", {}, [el("h2", { text: T(title) }), el("p", { text: T(subtitle) })]), toggle]),
       chart,
       tbl
     ]);
@@ -412,12 +454,12 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
   var root = document.getElementById("root");
   var periodLabel = function () {
     var ms = selMonths();
-    return mf.format(new Date(ms[0] + "-01T00:00:00Z")) + " a " + mf.format(new Date(ms[ms.length - 1] + "-01T00:00:00Z"));
+    return mf.format(new Date(ms[0] + "-01T00:00:00Z")) + UI.to + mf.format(new Date(ms[ms.length - 1] + "-01T00:00:00Z"));
   };
 
-  var segSel = el("select", { id: "seg" }, [el("option", { value: "", text: S.allLabel })].concat(S.segments.map(function (s) { return el("option", { value: s, text: s }); })));
-  var perSel = el("select", { id: "per" }, [3, 6, 12].map(function (n) { var o = el("option", { value: String(n), text: "Últimos " + n + " meses" }); if (n === state.months) o.selected = true; return o; }));
-  var csvBtn = el("button", { type: "button", class: "ghost", text: "Descargar CSV" });
+  var segSel = el("select", { id: "seg" }, [el("option", { value: "", text: T(S.allLabel) })].concat(S.segments.map(function (s) { return el("option", { value: s, text: SL(s) }); })));
+  var perSel = el("select", { id: "per" }, [3, 6, 12].map(function (n) { var o = el("option", { value: String(n), text: UI.lastMonths(n) }); if (n === state.months) o.selected = true; return o; }));
+  var csvBtn = el("button", { type: "button", class: "ghost", text: UI.csv });
   csvBtn.addEventListener("click", downloadCsv);
 
   var kpis = el("div", { class: "kpis" });
@@ -428,25 +470,26 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
 
   root.append(
     el("header", { class: "top" }, [
-      el("div", {}, [el("p", { class: "client", text: S.client }), el("h1", { text: S.title }), el("p", { class: "lede", text: S.description })]),
-      el("p", { class: "demo-badge", text: "Datos ficticios de demostración" })
+      el("div", {}, [el("p", { class: "client", translate: "no", text: S.client }), el("h1", { text: T(S.title) }), el("p", { class: "lede", text: T(S.description) })]),
+      el("p", { class: "demo-badge", text: UI.demo })
     ]),
     el("div", { class: "controls" }, [
-      el("label", { for: "seg", text: S.dimensionLabel }), segSel,
-      el("label", { for: "per", text: "Periodo" }), perSel,
+      el("label", { for: "seg", text: T(S.dimensionLabel) }), segSel,
+      el("label", { for: "per", text: UI.period }), perSel,
       csvBtn
     ]),
     periodNote,
     kpis,
     el("div", { class: "panels" }, [linePanel.root, barPanel.root, detail.root]),
-    el("footer", { class: "foot", text: "Fuente: " + S.source + ". Corte de datos: " + S.dataAsOf + "." }),
+    el("footer", { class: "foot", text: UI.source + T(S.source) + UI.cutoff + new Intl.DateTimeFormat(LOC, { dateStyle: "long", timeZone: "UTC" }).format(new Date(S.dataAsOf + "T00:00:00Z")) + "." }),
     tip
   );
   var detailBox = detail.chart;
   detail.root.querySelector(".ghost").remove();
 
   function update() {
-    periodNote.textContent = "Mostrando " + (state.segment || S.allLabel.charAt(0).toLowerCase() + S.allLabel.slice(1)) + ", de " + periodLabel() + ".";
+    var all = T(S.allLabel);
+    periodNote.textContent = UI.showing + (state.segment ? SL(state.segment) : all.charAt(0).toLowerCase() + all.slice(1)) + UI.ofRange + periodLabel() + ".";
     renderKpis(kpis);
     renderLine(linePanel.chart, linePanel.table);
     renderBars(barPanel.chart, barPanel.table);

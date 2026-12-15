@@ -7,6 +7,13 @@
       "title": "Siniestralidad por ramo",
       "client": "Demo Alfa Seguros",
       "description": "Primas, siniestros pagados e índice de siniestralidad de los ramos de autos, hogar, vida y salud.",
+      "lang": "es",
+      "translations": {
+        "en": {
+          "title": "Loss ratio by line of business",
+          "description": "Written premiums, paid claims and loss ratio for auto, home, life and health insurance."
+        }
+      },
       "tags": [
         "seguros",
         "siniestros",
@@ -15,14 +22,21 @@
       "dataAsOf": "2026-11-30",
       "createdAt": "2026-09-02T14:10:00.000Z",
       "updatedAt": "2026-12-14T15:42:00.000Z",
-      "htmlSha256": "ca4ec8b031b0d4a3c82c9c75d782b024a028695966cfe8c437abf0f4868214c2",
-      "htmlBytes": 36466
+      "htmlSha256": "28d344432d74e4fb12b26e36641bd243a6240c515c6586a21b339324cfcd7c31",
+      "htmlBytes": 40084
     },
     {
       "slug": "operacion-de-flota",
       "title": "Operación de flota",
       "client": "Demo Beta Logística",
       "description": "Distancia recorrida, consumo de combustible y entregas a tiempo por región. Unidades métricas con su equivalente imperial.",
+      "lang": "es",
+      "translations": {
+        "en": {
+          "title": "Fleet operations",
+          "description": "Distance driven, fuel consumption and on-time deliveries by region. Metric units with their imperial equivalent."
+        }
+      },
       "tags": [
         "logística",
         "flota",
@@ -31,14 +45,21 @@
       "dataAsOf": "2026-11-30",
       "createdAt": "2026-07-01T09:00:00.000Z",
       "updatedAt": "2026-12-12T18:20:00.000Z",
-      "htmlSha256": "c0ceb857324ad13f912790618a077564c695c702fd573e1adff3422156ab8414",
-      "htmlBytes": 38155
+      "htmlSha256": "033f93433d77de6b162fd8e7f5bcb6866a7cdaaf30d5ca02ca3938143bdea6d3",
+      "htmlBytes": 41835
     },
     {
       "slug": "fondos-flujo-neto",
       "title": "Fondos de inversión: flujo neto y patrimonio",
       "client": "Demo Alfa Seguros",
       "description": "Aportes, rescates y patrimonio administrado de cuatro fondos ficticios, con su participación relativa.",
+      "lang": "es",
+      "translations": {
+        "en": {
+          "title": "Investment funds: net flows and assets",
+          "description": "Contributions, redemptions and assets under management of four fictitious funds, with their relative share."
+        }
+      },
       "tags": [
         "inversiones",
         "fondos",
@@ -47,14 +68,21 @@
       "dataAsOf": "2026-11-30",
       "createdAt": "2026-08-18T12:00:00.000Z",
       "updatedAt": "2026-12-09T13:05:00.000Z",
-      "htmlSha256": "773595a582c68491e8b902a6357bbfef0de36724b07270148a7998230de4d333",
-      "htmlBytes": 38186
+      "htmlSha256": "b7565f531428152624ea14241672e1cd33c8bbbca3c7306b9bf6f9a2126c7ed6",
+      "htmlBytes": 41951
     },
     {
       "slug": "ventas-por-canal",
       "title": "Ventas por canal",
       "client": "Demo Gamma Retail",
       "description": "Ingresos, pedidos y ticket promedio de las tiendas físicas, el comercio electrónico, la app y los distribuidores.",
+      "lang": "es",
+      "translations": {
+        "en": {
+          "title": "Sales by channel",
+          "description": "Revenue, orders and conversion for physical stores, e-commerce, the app and distributors."
+        }
+      },
       "tags": [
         "ventas",
         "retail",
@@ -63,14 +91,21 @@
       "dataAsOf": "2026-11-30",
       "createdAt": "2026-06-11T11:00:00.000Z",
       "updatedAt": "2026-12-01T20:15:00.000Z",
-      "htmlSha256": "f717cd7d217b37f1dce173370db820fad391c013451a9810fa65499c0bb90190",
-      "htmlBytes": 35398
+      "htmlSha256": "118e2e04788d0b3737f25bc32d924432736a263d0bab30f98957f6dfb152cfe5",
+      "htmlBytes": 39058
     },
     {
       "slug": "inventario-por-bodega",
       "title": "Inventario y rotación por bodega",
       "client": "Demo Beta Logística",
       "description": "Peso almacenado, días de inventario y despachos por bodega.",
+      "lang": "es",
+      "translations": {
+        "en": {
+          "title": "Inventory and turnover by warehouse",
+          "description": "Stored weight, days of inventory and shipments by warehouse."
+        }
+      },
       "tags": [
         "logística",
         "inventario"
@@ -78,14 +113,21 @@
       "dataAsOf": "2026-10-31",
       "createdAt": "2026-10-05T10:30:00.000Z",
       "updatedAt": "2026-11-21T16:00:00.000Z",
-      "htmlSha256": "e5904f14db1faad193f8d2ea48ac747a2b8b4f21ad4edfede32ad8820ce09600",
-      "htmlBytes": 33787
+      "htmlSha256": "a3e1fb181933b361ceb2e7dab785223e0cf85c88923a5f4f0bac84f2769991f2",
+      "htmlBytes": 37447
     },
     {
       "slug": "experiencia-de-cliente-nps",
       "title": "Experiencia de cliente (NPS)",
       "client": "Demo Gamma Retail",
       "description": "Índice de recomendación, encuestas respondidas y reclamos por punto de contacto.",
+      "lang": "es",
+      "translations": {
+        "en": {
+          "title": "Customer experience (NPS)",
+          "description": "Net Promoter Score, survey responses and complaints by touchpoint."
+        }
+      },
       "tags": [
         "clientes",
         "nps",
@@ -94,14 +136,21 @@
       "dataAsOf": "2026-09-30",
       "createdAt": "2026-09-20T15:00:00.000Z",
       "updatedAt": "2026-10-30T14:00:00.000Z",
-      "htmlSha256": "9031d731b86805da7e6f67e7f73cb765c051ac5d5141dd1e408e0d04c03d593a",
-      "htmlBytes": 34150
+      "htmlSha256": "b25edeea38e27da46c19d699319408765023af933d3d9210215306bfb1c156b1",
+      "htmlBytes": 37785
     },
     {
       "slug": "consumo-energetico-plantas",
       "title": "Consumo energético por planta",
       "client": "Demo Delta Energía",
       "description": "Energía consumida, intensidad por tonelada producida y participación de fuentes renovables.",
+      "lang": "es",
+      "translations": {
+        "en": {
+          "title": "Energy consumption by plant",
+          "description": "Energy consumed, output produced and share of renewable sources."
+        }
+      },
       "tags": [
         "energía",
         "sostenibilidad",
@@ -110,8 +159,8 @@
       "dataAsOf": "2026-08-31",
       "createdAt": "2026-05-14T08:00:00.000Z",
       "updatedAt": "2026-09-16T09:30:00.000Z",
-      "htmlSha256": "e4ba010e549c6298ef39f8f512eeba8bba4fb442c9b79cb2056aba22a71ce1b0",
-      "htmlBytes": 32603
+      "htmlSha256": "112b2630964a295000cb8e8b4918d1840573edde642a36750f99e62664b5f667",
+      "htmlBytes": 36186
     }
   ]
 }

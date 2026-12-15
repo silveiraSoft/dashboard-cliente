@@ -3,6 +3,9 @@
  * por lo que se ejecuta en un origen opaco (sin cookies, sin almacenamiento, sin acceso al portal).
  * Recibe el HTML del dashboard por postMessage y lo pinta en un iframe srcdoc anidado, que hereda
  * la CSP de este documento (sin red, solo CDNs permitidos).
+ *
+ * Idioma: el portal envía `lang` ("es" | "en"); el visor lo expone al dashboard como
+ * `window.PORTAL_LANG` (y `<html lang>`) insertando un pequeño script al inicio de <head>.
  */
 import { VIEWER_CSP } from "@dashboards/core/policy";
 
@@ -40,11 +43,16 @@ p{padding:24px}
     if (!d || d.type !== "render" || typeof d.html !== "string" || d.html.length > MAX) return;
     var old = document.querySelector("iframe");
     if (old) old.remove();
+    var lang = d.lang === "en" ? "en" : "es";
+    var boot = "<script>window.PORTAL_LANG=" + JSON.stringify(lang) + ";document.documentElement.lang=" + JSON.stringify(lang) + ";<\\/script>";
+    var html = d.html;
+    var m = /<head(\\s[^>]*)?>/i.exec(html);
+    html = m ? html.slice(0, m.index + m[0].length) + boot + html.slice(m.index + m[0].length) : boot + html;
     var f = document.createElement("iframe");
     f.setAttribute("sandbox", "allow-scripts allow-downloads");
     f.setAttribute("referrerpolicy", "no-referrer");
     f.setAttribute("title", typeof d.title === "string" ? d.title.slice(0, 200) : "Dashboard");
-    f.srcdoc = d.html;
+    f.srcdoc = html;
     f.addEventListener("load", function () { window.parent.postMessage({ type: "viewer-rendered" }, "*"); });
     document.body.appendChild(f);
   });

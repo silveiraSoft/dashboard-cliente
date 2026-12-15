@@ -5,6 +5,13 @@ import {
   emptyCatalog,
   filterDashboards,
   findBlockedTerms,
+  importTable,
+  extractSpec,
+  replaceSpec,
+  endOfMonth,
+  localizedMeta,
+  toMonth,
+  type DashboardSpec,
   findSecrets,
   isAllowedAssetUrl,
   listClients,
@@ -23,6 +30,7 @@ const meta = (over: Partial<DashboardMeta> = {}): DashboardMeta => ({
   title: "Ventas Q4",
   client: "Demo Gamma Retail",
   description: "Ventas por canal",
+  lang: "es",
   tags: ["ventas"],
   createdAt: "2026-12-01T10:00:00.000Z",
   updatedAt: "2026-12-10T10:00:00.000Z",
@@ -155,5 +163,73 @@ describe("información sensible", () => {
   });
   it("valida los metadatos contra términos bloqueados", () => {
     expect(validateMetadataText({ title: "Panel Acme Corp", tags: ["x"] }, { blockedTerms: ["acme corp"] })).toHaveLength(1);
+  });
+});
+
+describe("idiomas", () => {
+  it("acepta traducciones y devuelve el texto del idioma pedido", () => {
+    const m = DashboardMetaSchema.parse(meta({ translations: { en: { title: "Q4 sales", description: "Sales by channel" } } }));
+    expect(localizedMeta(m, "en")).toEqual({ title: "Q4 sales", description: "Sales by channel", translated: true });
+    expect(localizedMeta(m, "es").title).toBe("Ventas Q4");
+    const sinEn = DashboardMetaSchema.parse(meta());
+    expect(localizedMeta(sinEn, "en")).toMatchObject({ title: "Ventas Q4", translated: false });
+  });
+  it("rechaza idiomas no soportados y traducciones con caracteres de control", () => {
+    expect(DashboardMetaSchema.safeParse(meta({ lang: "fr" as never })).success).toBe(false);
+    expect(DashboardMetaSchema.safeParse(meta({ translations: { en: { title: "x\u202E", description: "" } } })).success).toBe(false);
+  });
+  it("busca también en el título traducido", () => {
+    const m = DashboardMetaSchema.parse(meta({ translations: { en: { title: "Fleet operations", description: "" } } }));
+    expect(filterDashboards([m], { query: "fleet" })).toHaveLength(1);
+  });
+});
+
+describe("datos de plantilla (Excel)", () => {
+  const spec: DashboardSpec = {
+    dataAsOf: "2026-10-31",
+    months: ["2026-09", "2026-10"],
+    segments: ["Norte", "Sur"],
+    segmentLabels: { Norte: { es: "Norte", en: "North" }, Sur: { es: "Sur", en: "South" } },
+    dimensionLabel: { es: "Región", en: "Region" },
+    measures: { km: { label: { es: "Distancia recorrida", en: "Distance driven" }, format: "km", agg: "sum" }, atiempo: { label: { es: "Entregas a tiempo", en: "On-time" }, format: "pct", agg: "avg" } },
+    rows: [{ m: "2026-09", s: "Norte", v: { km: 1, atiempo: 90 } }]
+  };
+  const html = `<!doctype html><html><head><title>x</title><script id="dashboard-spec" type="application/json">${JSON.stringify(spec)}</script></head><body></body></html>`;
+
+  it("extrae y reemplaza el bloque de datos de forma segura", () => {
+    expect(extractSpec(html).segments).toEqual(["Norte", "Sur"]);
+    const out = replaceSpec(html, { ...spec, rows: [{ m: "2026-11", s: "</script><script>alert(1)</script>", v: { km: 2, atiempo: 1 } }] });
+    expect(out).not.toContain("</script><script>alert");
+    expect(extractSpec(out).rows[0]?.s).toBe("</script><script>alert(1)</script>");
+    expect(() => extractSpec("<html></html>")).toThrow(/plantilla/);
+  });
+
+  it("importa la tabla con encabezados por clave o etiqueta (es/en) y segmentos por nombre traducido", () => {
+    const r = importTable(spec, ["Mes", "Region", "Distance driven", "atiempo", "notas"], [
+      ["2026-11", "North", "1.234,5", 92],
+      ["2026-11-30", "Sur", 800, "88,5"],
+      [46330, "Este", 10, 70]
+    ]);
+    expect(r.errors).toEqual([]);
+    expect(r.months).toEqual(["2026-11"]);
+    expect(r.rows[0]).toEqual({ m: "2026-11", s: "Norte", v: { km: 1234.5, atiempo: 92 } });
+    expect(r.rows[1]?.v.atiempo).toBe(88.5);
+    expect(r.newSegments).toEqual(["Este"]);
+    expect(r.warnings.join(" ")).toMatch(/notas/);
+  });
+
+  it("explica qué falta cuando la estructura no coincide", () => {
+    const r = importTable(spec, ["fecha", "km"], [["2026-11", 1]]);
+    expect(r.errors.join(" ")).toMatch(/segmento/);
+    expect(r.errors.join(" ")).toMatch(/atiempo/);
+    const dup = importTable(spec, ["mes", "segmento", "km", "atiempo"], [["2026-11", "Norte", 1, 1], ["2026-11", "Norte", 2, 2], ["nov", "Sur", "x", 1]]);
+    expect(dup.errors.join(" ")).toMatch(/repetido/);
+    expect(dup.errors.join(" ")).toMatch(/mes inválido/);
+  });
+
+  it("calcula meses y fin de mes", () => {
+    expect(toMonth("2026-2")).toBe("2026-02");
+    expect(toMonth("2026-13")).toBeNull();
+    expect(endOfMonth("2026-02")).toBe("2026-02-28");
   });
 });

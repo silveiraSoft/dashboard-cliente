@@ -57,6 +57,23 @@ flowchart TB
 - Fechas: `updatedAt` se guarda en UTC (ISO-8601) y se muestra y filtra en la zona del visitante;
   `dataAsOf` (fecha de corte) es una fecha sin hora.
 
+## Idiomas (ES/EN)
+
+- Portal: diccionario en `apps/web/src/i18n.ts`; la preferencia se guarda en el navegador o llega por
+  `#/?lang=en`. `<html lang>` se actualiza para lectores de pantalla.
+- Catálogo: cada dashboard tiene `lang` (idioma de título/descripción) y `translations.{es,en}`.
+- Dashboards: el portal envía el idioma al visor y este lo inyecta como `window.PORTAL_LANG`. Al cambiar de
+  idioma, el dashboard se vuelve a pintar. Los dashboards de plantilla guardan cada texto como `{ es, en }`.
+
+## Datos desde Excel
+
+```mermaid
+flowchart LR
+  X["Excel del dashboard<br/>mes | segmento | medidas"] --> R["dashboards_update_data<br/>(dry run → resumen)"]
+  R -->|confirmación| U["Reemplaza solo el bloque<br/>script#dashboard-spec"]
+  U --> V["Validación de seguridad"] --> C["Commit → Actions → Pages"]
+```
+
 ## Modelo de datos
 
 ```ts
@@ -66,6 +83,8 @@ DashboardMeta = {
   title: string           // ≤120
   client: string          // ≤80
   description: string     // ≤400
+  lang: "es" | "en"       // idioma de title/description
+  translations?: { es?: {title, description}, en?: {title, description} }
   tags: string[]          // ≤8, cada una ≤24
   dataAsOf?: "AAAA-MM-DD"
   createdAt, updatedAt: ISODateTime

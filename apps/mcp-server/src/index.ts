@@ -12,7 +12,7 @@ import { loadConfig } from "./config.js";
 import { DashboardStore } from "./store.js";
 import { registerTools } from "./tools.js";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const config = loadConfig();
 const store = new DashboardStore(config);
 
@@ -21,7 +21,7 @@ function createServer(): McpServer {
     { name: "dashboards-mcp-server", version: VERSION },
     {
       instructions:
-        "Gestiona los dashboards de un portal PÚBLICO en internet. Antes de crear o actualizar: consulta dashboards_get_authoring_guide, valida con dashboards_validate_html y confirma con el usuario. Nunca publiques datos personales, credenciales ni nombres reales que el usuario no haya autorizado. Para eliminar, confirma siempre con el usuario."
+        "Gestiona los dashboards de un portal PÚBLICO en internet. Para actualizar un dashboard con un Excel nuevo de la misma estructura usa dashboards_update_data (primero dry_run=true y confirma). Antes de crear o actualizar el HTML: consulta dashboards_get_authoring_guide, valida con dashboards_validate_html y confirma con el usuario. Nunca publiques datos personales, credenciales ni nombres reales que el usuario no haya autorizado. Para eliminar, confirma siempre con el usuario."
     }
   );
   registerTools(server, config, store);

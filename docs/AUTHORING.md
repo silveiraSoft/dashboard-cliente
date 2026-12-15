@@ -8,6 +8,20 @@
 5. Muestra al usuario un resumen (título, cliente, qué cambió) y pide confirmación antes de publicar.
 6. Publica con dashboards_create o dashboards_update. El sitio se actualiza en 1–3 minutos (dashboards_publish_status).
 
+## Actualizar con un Excel nuevo (lo más común)
+- Si el dashboard es de plantilla (tiene <script id="dashboard-spec" type="application/json">), NO regeneres el HTML:
+  usa dashboards_update_data con el archivo (path) o con la tabla del Excel adjunto (table). Primero dry_run=true,
+  muestra el resumen al usuario y publica con dry_run=false cuando confirme.
+- La estructura esperada (columnas mes, segmento y una por medida) la da dashboards_get_data_template.
+
+## Idiomas (español e inglés)
+- El portal tiene selector ES/EN y lo pasa al dashboard como window.PORTAL_LANG ("es" | "en").
+- Todo texto visible del dashboard debe existir en ambos idiomas, p. ej. const I18N = { es: {...}, en: {...} };
+  const LANG = window.PORTAL_LANG === "en" ? "en" : "es"; formatea números y fechas con Intl usando ese idioma.
+- En dashboards_create/update envía lang (idioma de title/description) y translations.en (o .es) con título y descripción.
+- Recomendado: usar la estructura de plantilla (datos en <script id="dashboard-spec" type="application/json">) para
+  que luego se pueda actualizar desde Excel con dashboards_update_data.
+
 ## Reglas técnicas (las impone el visor; si no se cumplen, el dashboard no funciona)
 - Datos INCRUSTADOS en el HTML (p. ej. const DATA = [...]). Sin fetch/XHR/WebSocket: el visor bloquea la red.
 - Librerías solo desde: https://cdn.jsdelivr.net, https://cdnjs.cloudflare.com, https://unpkg.com (Chart.js, D3, ECharts, Plotly básico...). Mejor aún: SVG/JS propio sin dependencias.
@@ -39,5 +53,6 @@
 ---
 
 > Esta guía es la misma que devuelve la herramienta `dashboards_get_authoring_guide`
-> (fuente: `apps/mcp-server/src/guide.ts`). Los tableros de demostración (`scripts/demo/`) son un
-> ejemplo de tablero autocontenido: SVG + JS propio, modo claro/oscuro, filtros, tooltip, tabla y CSV.
+> (fuente: `apps/mcp-server/src/guide.ts`). Los tableros de demostración (`scripts/demo/`) son el
+> ejemplo de referencia: SVG + JS propio, bilingües, modo claro/oscuro, filtros, tooltip, tabla, CSV y
+> datos en `<script id="dashboard-spec" type="application/json">` actualizables desde Excel.

@@ -6,6 +6,11 @@ gestionado en lenguaje natural desde **Claude Desktop** mediante un **servidor M
 - **Portal**: tarjetas con el nombre del tablero, el cliente y la fecha de actualización, filtros por
   nombre, cliente y rango de fechas, y una línea de tiempo de actualizaciones. Cada tablero se abre en
   un visor aislado.
+- **Español e inglés**: selector **ES / EN** en el portal; títulos, descripciones y el contenido de cada
+  dashboard (KPIs, gráficos, tablas, CSV) cambian de idioma. Se recuerda la elección y se puede compartir
+  un enlace en inglés con `#/?lang=en`.
+- **Un Excel por dashboard**: cada tablero tiene una plantilla (`datos/plantillas/<slug>.xlsx`). Con un Excel
+  nuevo de la misma estructura, Claude actualiza los datos del tablero sin rehacer su diseño.
 - **Gestión desde Claude**: "crea un dashboard con este Excel", "actualiza el de ventas con los datos de
   noviembre", "¿qué dashboards tiene el cliente X?", "elimina el de inventario". El conector valida
   la seguridad del contenido y publica con un commit; el sitio se actualiza en 1–3 minutos.
@@ -50,14 +55,16 @@ dashboard-cliente/
 │   └── dashboards/*.html    HTML de cada tablero
 ├── scripts/
 │   ├── build-content.ts     Valida content/ y genera los datos publicados + visor
-│   ├── generate-demo-dashboards.ts   Genera los 7 tableros ficticios
+│   ├── generate-demo-dashboards.ts   Genera los 7 tableros ficticios (bilingües)
+│   ├── export-excel-templates.ts     Genera un Excel plantilla por tablero
 │   └── demo/                Runtime SVG/JS y estilos de los tableros de demo
+├── datos/plantillas/        Un Excel por tablero (estructura para actualizarlo)
 ├── tests/e2e/               Pruebas de extremo a extremo (Playwright), incluidas las de seguridad
 ├── docs/                    Arquitectura, seguridad, configuración del MCP, despliegue, ADRs
 ├── .github/workflows/       Publicación en Pages (deploy.yml) y CI (ci.yml)
 ├── .claude/skills/          Skills instaladas desde skills.sh para trabajar en el proyecto
-├── CONTEXT.md               Contexto del proyecto para futuras sesiones
-└── CLAUDE.md                Instrucciones para Claude Code en este repo
+├── CLAUDE.md                Instrucciones para Claude en este repo
+└── CONTEXT.private.md       Contexto PRIVADO (no se sube a GitHub; ver "Trabajar con Claude")
 ```
 
 ## Requisitos
@@ -81,6 +88,26 @@ dashboard-cliente/
 | `npm run test:e2e` | Pruebas de navegador (catálogo, filtros, visor, XSS, aislamiento, CSP) |
 | `npm run typecheck` | Comprobación de tipos de todos los paquetes |
 | `npm run demo:generate` | Regenera los tableros ficticios y el catálogo |
+| `npm run demo:excel` | Regenera las plantillas Excel (`datos/plantillas`) desde los tableros publicados |
+
+## Actualizar un dashboard con un Excel nuevo
+
+1. Parte de la plantilla del tablero: `datos/plantillas/<slug>.xlsx`. También puedes pedirle a Claude
+   *"dame la estructura de datos de ventas-por-canal"*.
+2. Reemplaza o agrega filas en la hoja **datos**: una fila por **mes** (AAAA-MM) y **segmento**, con una
+   columna por medida. No cambies los nombres de las columnas (la hoja **diccionario** explica cada una).
+3. Guarda el archivo en la carpeta de datos del conector (o adjúntalo al chat) y pide en Claude Desktop:
+   *"Actualiza el dashboard ventas-por-canal con el archivo ventas-por-canal.xlsx"*.
+4. Claude revisa el archivo, te muestra un resumen (meses antes y después, segmentos, advertencias) y publica
+   cuando lo confirmas. El sitio se actualiza en 1–3 minutos.
+
+## Trabajar con Claude en este proyecto
+
+- `CLAUDE.md` (público) tiene las reglas del repositorio.
+- `CONTEXT.private.md` es el contexto completo del proyecto (estado, decisiones, pendientes). Es **privado**:
+  `.gitignore` lo excluye, así que solo existe en tu PC y en tu Project de claude.ai. GitHub no permite
+  archivos privados dentro de un repositorio público. Si quieres respaldo con historial, guárdalo en un
+  repositorio **privado** aparte (por ejemplo `dashboard-cliente-privado`).
 
 ## Guías
 

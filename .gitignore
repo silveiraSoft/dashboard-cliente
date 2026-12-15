@@ -1,15 +1,44 @@
+# Dependencias y builds
 node_modules/
 dist/
+*.tsbuildinfo
+*.mcpb
+release/
+
+# Datos generados en el build (se recrean con npm run build:site)
 apps/web/public/data/
+apps/web/public/viewer.html
+
+# Pruebas
 test-results/
 playwright-report/
-*.mcpb
+coverage/
+
+# Secretos y configuración local (nunca al repo)
 .env
 .env.*
 !.env.example
-.DS_Store
-apps/web/public/viewer.html
+*.pem
+*.key
+claude_desktop_config.json
+
+# Contexto PRIVADO para trabajar con Claude (solo en tu PC y en tu Project de claude.ai)
+CONTEXT.private.md
+*.private.md
+
+# Datos de clientes: solo se versionan las plantillas ficticias y el ejemplo
 datos/*
 !datos/LEEME.md
 !datos/ejemplo-ventas.csv
-release/
+!datos/plantillas/
+datos/plantillas/~$*
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*

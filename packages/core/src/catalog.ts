@@ -74,7 +74,8 @@ export function filterDashboards(list: readonly DashboardMeta[], filter: Dashboa
     if (filter.updatedFrom && day < filter.updatedFrom) return false;
     if (filter.updatedTo && day > filter.updatedTo) return false;
     if (terms.length) {
-      const hay = normalizeForMatch([d.title, d.description, d.client, ...d.tags].join(" "));
+      const tr = Object.values(d.translations ?? {}).flatMap((t) => (t ? [t.title, t.description] : []));
+      const hay = normalizeForMatch([d.title, d.description, d.client, ...d.tags, ...tr].join(" "));
       if (!terms.every((t) => hay.includes(t))) return false;
     }
     return true;

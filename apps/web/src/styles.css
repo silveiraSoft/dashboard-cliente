@@ -175,6 +175,41 @@ a {
   max-width: 62ch;
 }
 
+/* Selector de idioma */
+.lang {
+  margin-left: auto;
+  display: inline-flex;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  align-self: center;
+}
+.lang__btn {
+  font: 600 13px/1 var(--font);
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 0;
+  padding: 9px 12px;
+  min-height: 36px;
+  min-width: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lang__btn + .lang__btn {
+  border-left: 1px solid var(--hairline-strong);
+}
+.lang__btn:hover {
+  color: var(--accent);
+}
+.lang__btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lang__btn:focus-visible {
+  outline-offset: -2px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Página y filtros                                                    */
 /* ------------------------------------------------------------------ */
@@ -512,6 +547,11 @@ input[type="date"].field__input {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.card__note {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+}
 .tags {
   list-style: none;
   margin: 12px 0 0;
@@ -653,6 +693,14 @@ html[data-route="view"] #app {
   gap: 2px 16px;
   font-size: 13px;
   color: var(--muted);
+}
+.viewbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.viewbar__actions .lang {
+  margin-left: 0;
 }
 .viewer {
   flex: 1;

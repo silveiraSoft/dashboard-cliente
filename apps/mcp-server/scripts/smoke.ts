@@ -4,7 +4,7 @@
  * Uso: npm run build && npm run smoke
  */
 import { strict as assert } from "node:assert";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -14,6 +14,8 @@ import { startFakeGitHub } from "../test/fake-github.js";
 const gh = await startFakeGitHub({ "README.md": "x" });
 const dataDir = await mkdtemp(join(tmpdir(), "datos-"));
 await writeFile(join(dataDir, "ventas.csv"), "mes;canal;ventas\n2026-10;Tiendas;100\n2026-11;Tiendas;120\n");
+await copyFile("../../datos/plantillas/ventas-por-canal.xlsx", join(dataDir, "ventas-por-canal.xlsx"));
+const TEMPLATE = await readFile("../../content/dashboards/ventas-por-canal.html", "utf8");
 
 const client = new Client({ name: "smoke-test", version: "1.0.0" });
 await client.connect(
@@ -44,12 +46,14 @@ assert.deepEqual(names, [
   "dashboards_delete",
   "dashboards_get",
   "dashboards_get_authoring_guide",
+  "dashboards_get_data_template",
   "dashboards_list",
   "dashboards_list_clients",
   "dashboards_list_data_files",
   "dashboards_publish_status",
   "dashboards_read_spreadsheet",
   "dashboards_update",
+  "dashboards_update_data",
   "dashboards_validate_html"
 ]);
 for (const t of tools) assert.ok(t.annotations, `${t.name} sin annotations`);
@@ -90,6 +94,22 @@ assert.equal(r.isError, true, "confirmación incorrecta debe fallar");
 
 r = await call("dashboards_delete", { slug: "ventas-por-canal", confirm_slug: "ventas-por-canal" });
 assert.ok(!r.isError, r.text);
+
+// Flujo Excel: dashboard de plantilla + actualización desde el .xlsx
+r = await call("dashboards_create", { title: "Ventas por canal", client: "Demo Gamma Retail", slug: "ventas-por-canal", html: TEMPLATE, translations: { en: { title: "Sales by channel", description: "" } } });
+assert.ok(!r.isError, r.text);
+r = await call("dashboards_get_data_template", { slug: "ventas-por-canal", save_csv: true });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /ingresos/);
+assert.match(r.text, /Guardado/);
+r = await call("dashboards_update_data", { slug: "ventas-por-canal", path: "ventas-por-canal.xlsx" });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /no se publicó nada/);
+r = await call("dashboards_update_data", { slug: "ventas-por-canal", table: { header: ["mes", "segmento", "ingresos", "pedidos", "conversion"], rows: [["2026-12", "Tiendas", 100, 10, 5]] }, dry_run: false });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /publicados/);
+r = await call("dashboards_update_data", { slug: "ventas-por-canal", table: { header: ["mes", "x"], rows: [["2026-12", 1]] } });
+assert.equal(r.isError, true);
 
 r = await call("dashboards_publish_status");
 assert.match(r.text, /publicado/);

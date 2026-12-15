@@ -5,7 +5,7 @@
  * Seguridad: la ruta se resuelve con realpath y debe quedar DENTRO de la carpeta permitida
  * (evita leer ~/.ssh, credenciales, etc. aunque se pidan rutas con ".." o enlaces simbólicos).
  */
-import { readFile, realpath, stat, readdir } from "node:fs/promises";
+import { readFile, realpath, stat, readdir, writeFile, access } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
 import readXlsxFile from "read-excel-file/node";
 
@@ -141,4 +141,20 @@ export async function readSpreadsheet(dataDir: string, requested: string, opts: 
     };
   });
   return { file: relative(dataDir, file), sheets: names, previews };
+}
+
+/** Escribe un CSV (UTF-8 con BOM para Excel) dentro de la carpeta de datos sin sobrescribir archivos existentes. */
+export async function writeCsvInside(dataDir: string, fileName: string, content: string): Promise<string> {
+  if (!/^[a-z0-9][a-z0-9-]{0,100}\.csv$/.test(fileName)) throw new Error("Nombre de archivo no válido.");
+  let name = fileName;
+  for (let i = 2; i < 100; i++) {
+    try {
+      await access(join(dataDir, name));
+      name = fileName.replace(/\.csv$/, `-${i}.csv`);
+    } catch {
+      break;
+    }
+  }
+  await writeFile(join(dataDir, name), "\ufeff" + content, { flag: "wx" });
+  return name;
 }

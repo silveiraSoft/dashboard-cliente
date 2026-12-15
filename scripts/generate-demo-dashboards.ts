@@ -10,7 +10,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CatalogSchema, emptyCatalog, upsertDashboard, validateDashboardHtml, formatFindings, type DashboardMeta } from "@dashboards/core";
+import { CatalogSchema, emptyCatalog, upsertDashboard, validateDashboardHtml, formatFindings, safeJsonForScript, type DashboardMeta } from "@dashboards/core";
 import { sha256Hex } from "./lib/hash.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -57,6 +57,108 @@ interface DemoSpec {
   source: string;
   defaultMonths?: number;
 }
+
+/** Textos en inglés de cada demo (el español va en la propia especificación). */
+interface EnglishText {
+  title: string;
+  description: string;
+  dimensionLabel: string;
+  allLabel: string;
+  segments: Record<string, string>;
+  measures: Record<string, string>;
+  kpis?: Record<string, string>;
+  line: { title: string; subtitle: string };
+  bars: { title: string; subtitle: string };
+  table: { title: string; subtitle: string };
+}
+const SORT_HINT = { es: "Haz clic en un encabezado para ordenar", en: "Click a header to sort" };
+const SOURCE = { es: "Datos sintéticos generados para demostración", en: "Synthetic data generated for demonstration" };
+
+const EN: Record<string, EnglishText> = {
+  "siniestralidad-autos-hogar": {
+    title: "Loss ratio by line of business",
+    description: "Written premiums, paid claims and loss ratio for auto, home, life and health insurance.",
+    dimensionLabel: "Line",
+    allLabel: "All lines",
+    segments: { Autos: "Auto", Hogar: "Home", Vida: "Life", Salud: "Health" },
+    measures: { primas: "Written premiums", siniestros: "Paid claims", indice: "Loss ratio", polizas: "Policies in force" },
+    line: { title: "Monthly loss ratio", subtitle: "Paid claims over written premiums, by line" },
+    bars: { title: "Premiums by line", subtitle: "Total for the selected period" },
+    table: { title: "Summary by line", subtitle: SORT_HINT.en }
+  },
+  "fondos-flujo-neto": {
+    title: "Investment funds: net flows and assets",
+    description: "Contributions, redemptions and assets under management of four fictitious funds, with their relative share.",
+    dimensionLabel: "Fund",
+    allLabel: "All funds",
+    segments: { "Fondo Horizonte": "Horizon Fund", "Fondo Prisma": "Prism Fund", "Fondo Cauce": "Channel Fund", "Fondo Meridiano": "Meridian Fund" },
+    measures: { patrimonio: "Assets under management", aportes: "Contributions", rescates: "Redemptions", partes: "Investors" },
+    kpis: { patrimonio: "Average assets" },
+    line: { title: "Assets under management", subtitle: "Monthly average by fund" },
+    bars: { title: "Contributions by fund", subtitle: "Total for the selected period" },
+    table: { title: "Summary by fund", subtitle: SORT_HINT.en }
+  },
+  "operacion-de-flota": {
+    title: "Fleet operations",
+    description: "Distance driven, fuel consumption and on-time deliveries by region. Metric units with their imperial equivalent.",
+    dimensionLabel: "Region",
+    allLabel: "All regions",
+    segments: { Norte: "North", Centro: "Central", Sur: "South", Costa: "Coast", Andina: "Highlands" },
+    measures: { km: "Distance driven", litros: "Fuel", atiempo: "On-time deliveries", entregas: "Deliveries" },
+    line: { title: "On-time deliveries", subtitle: "Monthly percentage by region" },
+    bars: { title: "Distance by region", subtitle: "Kilometers in the period (miles in parentheses)" },
+    table: { title: "Summary by region", subtitle: SORT_HINT.en }
+  },
+  "inventario-por-bodega": {
+    title: "Inventory and turnover by warehouse",
+    description: "Stored weight, days of inventory and shipments by warehouse.",
+    dimensionLabel: "Warehouse",
+    allLabel: "All warehouses",
+    segments: { "Bodega 1": "Warehouse 1", "Bodega 2": "Warehouse 2", "Bodega 3": "Warehouse 3", "Bodega 4": "Warehouse 4" },
+    measures: { kg: "Stored weight", dias: "Days of inventory", despachos: "Shipments" },
+    kpis: { kg: "Average stored weight" },
+    line: { title: "Days of inventory", subtitle: "Monthly average by warehouse" },
+    bars: { title: "Shipments by warehouse", subtitle: "Total for the selected period" },
+    table: { title: "Summary by warehouse", subtitle: SORT_HINT.en }
+  },
+  "ventas-por-canal": {
+    title: "Sales by channel",
+    description: "Revenue, orders and conversion for physical stores, e-commerce, the app and distributors.",
+    dimensionLabel: "Channel",
+    allLabel: "All channels",
+    segments: { Tiendas: "Stores", "Comercio electrónico": "E-commerce", "App móvil": "Mobile app", Distribuidores: "Distributors" },
+    measures: { ingresos: "Revenue", pedidos: "Orders", conversion: "Conversion" },
+    kpis: { conversion: "Average conversion" },
+    line: { title: "Monthly revenue", subtitle: "By sales channel" },
+    bars: { title: "Orders by channel", subtitle: "Total for the selected period" },
+    table: { title: "Summary by channel", subtitle: SORT_HINT.en }
+  },
+  "experiencia-de-cliente-nps": {
+    title: "Customer experience (NPS)",
+    description: "Net Promoter Score, survey responses and complaints by touchpoint.",
+    dimensionLabel: "Touchpoint",
+    allLabel: "All touchpoints",
+    segments: { Tienda: "Store", "Sitio web": "Website", "Centro de llamadas": "Call center", Chat: "Chat" },
+    measures: { nps: "NPS", encuestas: "Survey responses", reclamos: "Complaints" },
+    kpis: { nps: "Weighted NPS" },
+    line: { title: "Monthly NPS", subtitle: "By touchpoint (from −100 to 100)" },
+    bars: { title: "Complaints by touchpoint", subtitle: "Total for the selected period" },
+    table: { title: "Summary by touchpoint", subtitle: SORT_HINT.en }
+  },
+  "consumo-energetico-plantas": {
+    title: "Energy consumption by plant",
+    description: "Energy consumed, output produced and share of renewable sources.",
+    dimensionLabel: "Plant",
+    allLabel: "All plants",
+    segments: { "Planta Río": "River Plant", "Planta Valle": "Valley Plant", "Planta Meseta": "Plateau Plant" },
+    measures: { mwh: "Energy consumed", renovable: "Renewable share", produccion: "Output" },
+    line: { title: "Renewable energy", subtitle: "Share of consumption, by plant" },
+    bars: { title: "Consumption by plant", subtitle: "Total for the selected period" },
+    table: { title: "Summary by plant", subtitle: SORT_HINT.en }
+  }
+};
+
+const tx = (es: string, en: string | undefined) => ({ es, en: en ?? es });
 
 /** PRNG determinista (mulberry32). */
 function rng(seed: number): () => number {
@@ -111,29 +213,33 @@ function escapeHtml(s: string): string {
 
 function buildHtml(spec: DemoSpec): string {
   const months = monthsEnding(spec.dataAsOf.slice(0, 7), 24);
+  const en = EN[spec.slug];
+  if (!en) throw new Error(`Falta la traducción al inglés de ${spec.slug}`);
+  for (const s of spec.segments) if (!en.segments[s]) throw new Error(`Falta traducir el segmento "${s}" de ${spec.slug}`);
   const payload = {
     slug: spec.slug,
-    title: spec.title,
+    title: tx(spec.title, en.title),
     client: spec.client,
-    description: spec.description,
+    description: tx(spec.description, en.description),
     dataAsOf: spec.dataAsOf,
-    source: spec.source,
-    dimensionLabel: spec.dimensionLabel,
-    allLabel: spec.allLabel,
+    source: SOURCE,
+    dimensionLabel: tx(spec.dimensionLabel, en.dimensionLabel),
+    allLabel: tx(spec.allLabel, en.allLabel),
     segments: spec.segments,
+    segmentLabels: Object.fromEntries(spec.segments.map((s) => [s, tx(s, en.segments[s])])),
     measures: Object.fromEntries(
-      Object.entries(spec.measures).map(([k, d]) => [k, { label: d.label, format: d.format, agg: d.agg, weight: d.weight, higherIsBetter: d.higherIsBetter, zeroBase: d.zeroBase }])
+      Object.entries(spec.measures).map(([k, d]) => [k, { label: tx(d.label, en.measures[k]), format: d.format, agg: d.agg, weight: d.weight, higherIsBetter: d.higherIsBetter, zeroBase: d.zeroBase }])
     ),
-    kpis: spec.kpis,
-    line: spec.line,
-    bars: spec.bars,
-    table: spec.table,
+    kpis: spec.kpis.map((k) => (k.label ? { measure: k.measure, label: tx(k.label, en.kpis?.[k.measure]) } : { measure: k.measure })),
+    line: { ...spec.line, title: tx(spec.line.title, en.line.title), subtitle: tx(spec.line.subtitle, en.line.subtitle) },
+    bars: { ...spec.bars, title: tx(spec.bars.title, en.bars.title), subtitle: tx(spec.bars.subtitle, en.bars.subtitle) },
+    table: { ...spec.table, title: tx(spec.table.title, en.table.title), subtitle: tx(spec.table.subtitle, en.table.subtitle) },
     defaultMonths: spec.defaultMonths ?? 12,
     months,
     rows: generateRows(spec, months)
   };
-  // JSON seguro dentro de <script>: sin "</" ni separadores de línea Unicode sin escapar.
-  const json = JSON.stringify(payload).replace(/</g, "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+  // Bloque JSON de datos: el conector MCP lo reemplaza al actualizar desde un Excel.
+  const json = safeJsonForScript(payload);
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -145,7 +251,7 @@ ${STYLES}</style>
 </head>
 <body>
 <main id="root"></main>
-<script>window.SPEC = ${json};</script>
+<script id="dashboard-spec" type="application/json">${json}</script>
 <script>
 ${RUNTIME}</script>
 </body>
@@ -351,6 +457,8 @@ for (const spec of demos) {
     client: spec.client,
     description: spec.description,
     tags: spec.tags,
+    lang: "es",
+    translations: { en: { title: EN[spec.slug]!.title, description: EN[spec.slug]!.description } },
     dataAsOf: spec.dataAsOf,
     createdAt: spec.createdAt,
     updatedAt: spec.updatedAt,

@@ -39,6 +39,40 @@ test.describe("catálogo", () => {
   });
 });
 
+test.describe("idiomas", () => {
+  test("el selector ES/EN traduce el portal, las tarjetas y el contenido del dashboard", async ({ page }) => {
+    await page.goto("./");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await page.getByRole("button", { name: "English" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboards");
+    await expect(page.getByLabel("Search", { exact: true })).toBeVisible();
+    await expect(cards(page).filter({ hasText: "Fleet operations" })).toHaveCount(1);
+    await page.getByLabel("Search", { exact: true }).fill("fleet");
+    await expect(cards(page)).toHaveCount(1);
+
+    await cards(page).first().locator("a").click();
+    await expect(page.getByRole("heading", { level: 1, name: "Fleet operations" })).toBeVisible();
+    const inner = page.frameLocator("iframe.stage__frame").frameLocator("iframe");
+    await expect(inner.locator(".kpi__label").first()).toHaveText("Distance driven");
+    await expect(inner.locator("#seg option").nth(1)).toHaveText("North");
+
+    // Cambiar a español dentro del visor vuelve a pintar el dashboard en español
+    await page.getByRole("button", { name: "Español" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Operación de flota" })).toBeVisible();
+    const inner2 = page.frameLocator("iframe.stage__frame").frameLocator("iframe");
+    await expect(inner2.locator(".kpi__label").first()).toHaveText("Distancia recorrida");
+  });
+
+  test("recuerda el idioma y acepta ?lang=en en la URL", async ({ page }) => {
+    await page.goto("./#/?lang=en");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboards");
+    await page.goto("./");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboards");
+  });
+});
+
 test.describe("visor aislado", () => {
   test("abre un tablero en un iframe sandbox y lo renderiza", async ({ page }) => {
     await page.goto("./");
@@ -49,6 +83,9 @@ test.describe("visor aislado", () => {
     await expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-downloads");
     const inner = page.frameLocator("iframe.stage__frame").frameLocator("iframe");
     await expect(inner.locator(".kpi")).toHaveCount(4);
+    await expect(inner.locator("path.line")).toHaveCount(5);
+    await expect(inner.locator(".bar")).toHaveCount(5);
+    await expect(inner.locator(".panel").nth(2).locator("table.data tbody tr")).toHaveCount(5);
     // Interactividad del tablero: filtro por región
     await inner.locator("#seg").selectOption("Norte");
     await expect(inner.locator(".period")).toContainText("Norte");

@@ -6,6 +6,10 @@
 import { createHash } from "node:crypto";
 import {
   CatalogSchema,
+  endOfMonth,
+  extractSpec,
+  importTable,
+  replaceSpec,
   DashboardMetaSchema,
   REPO_PATHS,
   emptyCatalog,
@@ -18,6 +22,8 @@ import {
   validateMetadataText,
   type Catalog,
   type DashboardMeta,
+  type Lang,
+  type Translations,
   type ValidationResult
 } from "@dashboards/core";
 import { assertReady, type Config } from "./config.js";
@@ -29,6 +35,8 @@ export interface CreateInput {
   title: string;
   client: string;
   description?: string;
+  lang?: Lang;
+  translations?: Translations;
   tags?: string[];
   html: string;
   slug?: string;
@@ -40,6 +48,9 @@ export interface UpdateInput {
   title?: string;
   client?: string;
   description?: string;
+  lang?: Lang;
+  /** Reemplaza las traducciones; null las quita. */
+  translations?: Translations | null;
   tags?: string[];
   html?: string;
   dataAsOf?: string | null;
@@ -53,6 +64,18 @@ export interface WriteResult {
 }
 
 export class ValidationFailed extends Error {}
+
+export interface DataUpdateSummary {
+  slug: string;
+  before: { months: string; segments: string[]; rows: number; dataAsOf: string };
+  after: { months: string; segments: string[]; rows: number; dataAsOf: string };
+  warnings: string[];
+  committed: boolean;
+  commitSha?: string;
+  url: string | null;
+}
+
+type Cell = string | number | boolean | null;
 
 export function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
@@ -101,8 +124,9 @@ export class DashboardStore {
     return validateDashboardHtml(html, { blockedTerms: this.config.blockedTerms });
   }
 
-  private checkContent(html: string | undefined, meta: Pick<DashboardMeta, "title" | "client" | "description" | "tags">): ValidationResult["warnings"] {
-    const metaFindings = validateMetadataText(meta, { blockedTerms: this.config.blockedTerms });
+  private checkContent(html: string | undefined, meta: Pick<DashboardMeta, "title" | "client" | "description" | "tags"> & { translations?: Translations | null }): ValidationResult["warnings"] {
+    const tr = Object.values(meta.translations ?? {}).flatMap((t) => (t ? [t.title, t.description] : []));
+    const metaFindings = validateMetadataText({ title: meta.title, client: meta.client, description: meta.description, tags: meta.tags, translations: tr }, { blockedTerms: this.config.blockedTerms });
     const result = html === undefined ? null : this.validate(html);
     const errors = [...metaFindings, ...(result?.errors ?? [])];
     if (errors.length) {
@@ -137,7 +161,7 @@ export class DashboardStore {
   async create(input: CreateInput, signal?: AbortSignal): Promise<WriteResult> {
     const description = input.description ?? "";
     const tags = input.tags ?? [];
-    const warnings = this.checkContent(input.html, { title: input.title, client: input.client, description, tags });
+    const warnings = this.checkContent(input.html, { title: input.title, client: input.client, description, tags, translations: input.translations });
     const html = input.html;
     const { meta, commitSha } = await this.transact(signal, (catalog, now) => {
       const taken = catalog.dashboards.map((d) => d.slug);
@@ -154,6 +178,8 @@ export class DashboardStore {
         title: input.title,
         client: input.client,
         description,
+        lang: input.lang ?? "es",
+        translations: input.translations,
         tags,
         dataAsOf: input.dataAsOf,
         createdAt: iso,
@@ -180,7 +206,9 @@ export class DashboardStore {
         title: input.title ?? current.title,
         client: input.client ?? current.client,
         description: input.description ?? current.description,
-        tags: input.tags ?? current.tags
+        tags: input.tags ?? current.tags,
+        lang: input.lang ?? current.lang,
+        translations: input.translations === null ? undefined : (input.translations ?? current.translations)
       };
       warnings = this.checkContent(input.html, merged);
       const changedHtml = input.html !== undefined && sha256(input.html) !== current.htmlSha256;
@@ -189,6 +217,8 @@ export class DashboardStore {
         merged.client === current.client &&
         merged.description === current.description &&
         JSON.stringify(merged.tags) === JSON.stringify(current.tags) &&
+        merged.lang === current.lang &&
+        JSON.stringify(merged.translations ?? null) === JSON.stringify(current.translations ?? null) &&
         (input.dataAsOf === undefined || (input.dataAsOf ?? undefined) === current.dataAsOf);
       if (!changedHtml && metaUnchanged) throw new Error("No hay cambios: el HTML y los metadatos son idénticos a la versión publicada.");
       const dataAsOf = input.dataAsOf === null ? undefined : (input.dataAsOf ?? current.dataAsOf);
@@ -200,6 +230,7 @@ export class DashboardStore {
         ...(changedHtml ? { htmlSha256: sha256(input.html!), htmlBytes: Buffer.byteLength(input.html!, "utf8") } : {})
       });
       if (dataAsOf === undefined) delete (meta as { dataAsOf?: string }).dataAsOf;
+      if (merged.translations === undefined) delete (meta as { translations?: Translations }).translations;
       return {
         meta,
         catalog: upsertDashboard(catalog, meta, now),
@@ -208,6 +239,58 @@ export class DashboardStore {
       };
     });
     return { meta, commitSha, url: this.dashboardUrl(meta.slug), warnings };
+  }
+
+  /**
+   * Actualiza SOLO los datos de un dashboard de plantilla a partir de una tabla (Excel/CSV):
+   * reemplaza meses, filas y fecha de corte en su bloque JSON y conserva diseño y textos.
+   * Con dryRun=true no publica: devuelve el resumen para confirmarlo con el usuario.
+   */
+  async updateDataFromTable(
+    slug: string,
+    header: Cell[],
+    body: Cell[][],
+    opts: { dataAsOf?: string; dryRun: boolean },
+    signal?: AbortSignal
+  ): Promise<DataUpdateSummary> {
+    const catalog = await this.readCatalog(signal);
+    const meta = catalog.dashboards.find((d) => d.slug === slug);
+    if (!meta) throw new Error(`No existe el dashboard "${slug}". Usa dashboards_list para ver los slugs disponibles.`);
+    const html = await this.readHtml(slug, signal);
+    if (html === null) throw new Error(`No se encontró el HTML de "${slug}" en el repositorio.`);
+    const spec = extractSpec(html);
+    const imp = importTable(spec, header, body);
+    if (imp.errors.length) {
+      throw new ValidationFailed(
+        `El archivo no tiene la estructura del dashboard "${slug}":\n- ${imp.errors.slice(0, 15).join("\n- ")}${imp.errors.length > 15 ? `\n- …y ${imp.errors.length - 15} más` : ""}\nColumnas esperadas: mes, segmento, ${Object.keys(spec.measures).join(", ")}. Puedes descargar la plantilla con dashboards_get_data_template.`
+      );
+    }
+    const lastMonth = imp.months[imp.months.length - 1]!;
+    const dataAsOf = opts.dataAsOf ?? endOfMonth(lastMonth);
+    const labels = { ...(spec.segmentLabels ?? {}) };
+    for (const s of imp.newSegments) labels[s] = s;
+    for (const s of imp.missingSegments) delete labels[s];
+    const next = { ...spec, months: imp.months, segments: imp.segments, segmentLabels: labels, rows: imp.rows, dataAsOf };
+    const newHtml = replaceSpec(html, next);
+    const range = (ms: string[]) => (ms.length ? `${ms[0]} a ${ms[ms.length - 1]} (${ms.length} meses)` : "sin datos");
+    const summary: DataUpdateSummary = {
+      slug,
+      before: { months: range(spec.months), segments: spec.segments, rows: spec.rows.length, dataAsOf: spec.dataAsOf },
+      after: { months: range(imp.months), segments: imp.segments, rows: imp.rows.length, dataAsOf },
+      warnings: imp.warnings,
+      committed: false,
+      url: this.dashboardUrl(slug)
+    };
+    if (opts.dryRun) return summary;
+    if (newHtml === html) throw new Error("Los datos del archivo son idénticos a los publicados: no hay nada que actualizar.");
+    const r = await this.update({ slug, html: newHtml, dataAsOf }, signal);
+    return { ...summary, committed: true, commitSha: r.commitSha, warnings: [...summary.warnings, ...r.warnings.map((w) => w.message)] };
+  }
+
+  async readTemplate(slug: string, signal?: AbortSignal) {
+    const html = await this.readHtml(slug, signal);
+    if (html === null) throw new Error(`No existe el dashboard "${slug}".`);
+    return extractSpec(html);
   }
 
   async remove(slug: string, signal?: AbortSignal): Promise<{ meta: DashboardMeta; commitSha: string }> {

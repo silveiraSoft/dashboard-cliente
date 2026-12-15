@@ -75,7 +75,9 @@ Ejemplos de lo que puedes pedir:
 | Filtrar | "Lista los dashboards de Demo Beta Logística actualizados desde noviembre." |
 | Crear desde Excel | "Con el archivo `ventas/2026-11.xlsx` crea un dashboard de ventas por canal para el cliente Demo Gamma Retail, con KPIs, tendencia mensual y tabla. Datos al 30/11/2026." |
 | Crear desde un adjunto | Adjunta el Excel al chat: "Crea un dashboard con este archivo para el cliente X." |
-| Actualizar datos | "Actualiza el dashboard `ventas-por-canal` con los datos de diciembre de este Excel; conserva el diseño." |
+| Actualizar datos con un Excel | "Actualiza el dashboard `ventas-por-canal` con el archivo `ventas-por-canal.xlsx`." (o adjunta el Excel al chat) |
+| Ver la estructura del Excel | "¿Qué columnas necesita el Excel de `operacion-de-flota`?" / "Guárdame en CSV los datos actuales de `operacion-de-flota`." |
+| Traducir | "Agrega el título y la descripción en inglés al dashboard `inventario-por-bodega`." |
 | Cambiar metadatos | "Cambia la descripción de `operacion-de-flota` y agrega la etiqueta 'semanal'." |
 | Eliminar | "Elimina el dashboard `inventario-por-bodega`." (Claude pedirá confirmación) |
 | Saber si ya se publicó | "¿Ya está publicado el último cambio?" |
@@ -85,6 +87,23 @@ consulta la guía → lee los datos → genera el HTML → **valida** → te mue
 confirmación → publica → te da el enlace. Claude Desktop te pedirá aprobar cada herramienta que
 escribe (crear, actualizar, eliminar): revisa siempre antes de aprobar.
 
+## Flujo recomendado: un Excel por dashboard
+
+Cada dashboard tiene su Excel plantilla en `datos\plantillas\<slug>.xlsx`, con la hoja **datos**
+(`mes | segmento | medidas…`) y la hoja **diccionario**, que explica cada columna en español e inglés.
+
+1. Copia la plantilla y renómbrala si quieres, por ejemplo `datos\ventas-por-canal-2027-01.xlsx`.
+   Reemplaza las filas con los datos nuevos: una fila por mes (AAAA-MM) y segmento.
+2. En Claude Desktop: *"Actualiza el dashboard ventas-por-canal con el archivo ventas-por-canal-2027-01.xlsx"*.
+   Si el Excel te llegó por correo, adjúntalo al chat y di *"Actualiza el dashboard ventas-por-canal con este Excel"*.
+3. Claude ejecuta una revisión sin publicar y te muestra los meses y segmentos antes y después, más las
+   advertencias (datos faltantes, segmentos nuevos). Confirmas con *"sí, publícalo"*.
+4. Pregunta *"¿ya está publicado?"*. En 1–3 minutos el portal muestra los datos nuevos con la fecha de
+   actualización y la fecha de corte nuevas.
+
+Si el archivo no tiene la estructura correcta, Claude te dice qué columna falta o qué fila está mal, y no
+publica nada.
+
 ## Herramientas del conector
 
 | Herramienta | Tipo | Descripción |
@@ -93,6 +112,8 @@ escribe (crear, actualizar, eliminar): revisa siempre antes de aprobar.
 | `dashboards_list_clients` | lectura | Clientes, número de tableros y última actualización |
 | `dashboards_get` | lectura | Metadatos y, opcionalmente, el HTML actual |
 | `dashboards_get_authoring_guide` | lectura | Reglas para generar el HTML |
+| `dashboards_get_data_template` | lectura (+ guarda CSV opcional) | Columnas del Excel de un dashboard y sus datos actuales |
+| `dashboards_update_data` | escritura | Actualiza los datos desde un Excel/CSV con la misma estructura (revisa primero) |
 | `dashboards_validate_html` | lectura | Valida un HTML sin publicar |
 | `dashboards_publish_status` | lectura | Estado del despliegue en GitHub Actions |
 | `dashboards_list_data_files` | lectura local | Excel/CSV de la carpeta de datos |

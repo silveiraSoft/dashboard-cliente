@@ -3,6 +3,9 @@ import * as z from "zod/v4";
 import {
   DashboardMetaSchema,
   IsoDateSchema,
+  LangSchema,
+  TranslationsSchema,
+  measureDictionary,
   SlugSchema,
   TagSchema,
   filterDashboards,
@@ -13,7 +16,7 @@ import {
 } from "@dashboards/core";
 import type { Config } from "./config.js";
 import { AUTHORING_GUIDE } from "./guide.js";
-import { listDataFiles, readSpreadsheet } from "./spreadsheet.js";
+import { listDataFiles, readSpreadsheet, writeCsvInside } from "./spreadsheet.js";
 import { DashboardStore } from "./store.js";
 
 const CHARACTER_LIMIT = 25_000;
@@ -27,6 +30,7 @@ function metaLine(d: DashboardMeta, url: string | null): string {
   const parts = [
     `## ${d.title} (${d.slug})`,
     `- Cliente: ${d.client}`,
+    `- Idioma: ${d.lang}${d.translations ? ` · traducciones: ${Object.keys(d.translations).join(", ")}${d.translations.en ? ` (EN: "${d.translations.en.title}")` : ""}` : " · sin traducción"}`,
     `- Actualizado: ${d.updatedAt}${d.dataAsOf ? ` · datos al ${d.dataAsOf}` : ""}`,
     d.tags.length ? `- Etiquetas: ${d.tags.join(", ")}` : "",
     d.description ? `- ${d.description}` : "",
@@ -34,6 +38,10 @@ function metaLine(d: DashboardMeta, url: string | null): string {
   ];
   return parts.filter(Boolean).join("\n");
 }
+
+const translationsField = TranslationsSchema.describe(
+  "Título y descripción en otros idiomas, p. ej. { en: { title: 'Sales by channel', description: '…' } }. El portal muestra el idioma que elija el visitante (ES/EN)."
+);
 
 const htmlField = z
   .string()
@@ -199,13 +207,15 @@ Si el dashboard ya existe, usa dashboards_update. Devuelve el slug y la URL púb
         tags: z.array(TagSchema).max(8).optional().describe("Hasta 8 etiquetas, p. ej. ['ventas', 'mensual']"),
         data_as_of: IsoDateSchema.optional().describe("Fecha de corte de los datos AAAA-MM-DD"),
         slug: SlugSchema.optional().describe("Identificador en la URL; si se omite se genera a partir del título"),
+        lang: LangSchema.default("es").describe("Idioma de title y description: 'es' o 'en'"),
+        translations: translationsField.optional(),
         html: htmlField
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
     },
     async (args, ctx) => {
       const r = await store.create(
-        { title: args.title, client: args.client, description: args.description, tags: args.tags, dataAsOf: args.data_as_of, slug: args.slug, html: args.html },
+        { title: args.title, client: args.client, description: args.description, tags: args.tags, dataAsOf: args.data_as_of, slug: args.slug, lang: args.lang, translations: args.translations, html: args.html },
         ctx.mcpReq.signal
       );
       const warn = r.warnings.length ? `\nAdvertencias:\n${formatFindings({ errors: [], warnings: r.warnings })}` : "";
@@ -226,13 +236,15 @@ Para cambiar datos conservando el diseño: dashboards_get con include_html=true,
         description: z.string().max(400).optional(),
         tags: z.array(TagSchema).max(8).optional(),
         data_as_of: IsoDateSchema.nullable().optional().describe("Nueva fecha de corte AAAA-MM-DD, o null para quitarla"),
+        lang: LangSchema.optional().describe("Idioma de title y description"),
+        translations: translationsField.nullable().optional().describe("Reemplaza las traducciones (null las quita)"),
         html: htmlField.optional()
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
     },
     async (args, ctx) => {
       const r = await store.update(
-        { slug: args.slug, title: args.title, client: args.client, description: args.description, tags: args.tags, dataAsOf: args.data_as_of, html: args.html },
+        { slug: args.slug, title: args.title, client: args.client, description: args.description, tags: args.tags, dataAsOf: args.data_as_of, lang: args.lang, translations: args.translations, html: args.html },
         ctx.mcpReq.signal
       );
       const warn = r.warnings.length ? `\nAdvertencias:\n${formatFindings({ errors: [], warnings: r.warnings })}` : "";
@@ -255,6 +267,111 @@ Para cambiar datos conservando el diseño: dashboards_get con include_html=true,
       if (confirm_slug !== slug) throw new Error("confirm_slug no coincide con slug: no se eliminó nada. Confirma con el usuario y repite el slug exacto.");
       const r = await store.remove(slug, ctx.mcpReq.signal);
       return text(`✔ Eliminado "${r.meta.title}" (${slug}). Commit ${r.commitSha.slice(0, 7)}. Desaparecerá del portal en 1–3 minutos. Se puede recuperar desde el historial de Git si fue un error.`);
+    }
+  );
+
+  /* ----------------------- Actualizar datos desde Excel ----------------------- */
+
+  const tableField = z
+    .strictObject({
+      header: z.array(z.union([z.string(), z.number(), z.null()])).min(2).max(60).describe("Encabezados: mes, segmento y una columna por medida"),
+      rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()])).max(60)).min(1).max(5000).describe("Filas de datos en el mismo orden que header")
+    })
+    .describe("Tabla leída de un Excel adjunto al chat (si el archivo no está en la carpeta de datos)");
+
+  server.registerTool(
+    "dashboards_update_data",
+    {
+      title: "Actualizar datos de un dashboard desde Excel",
+      description: `Actualiza SOLO los datos de un dashboard a partir de un Excel/CSV con la MISMA estructura (columnas: mes AAAA-MM, segmento y una columna por medida). Conserva diseño, textos y traducciones; recalcula la fecha de corte.
+Usa path para un archivo de la carpeta de datos, o table si el usuario adjuntó el Excel al chat.
+Primero llama con dry_run=true y muestra el resumen al usuario (meses antes/después, segmentos, advertencias); publica con dry_run=false solo cuando confirme.
+Si no conoces la estructura, usa dashboards_get_data_template. Solo funciona con dashboards de plantilla (los generados por el portal).`,
+      inputSchema: z.strictObject({
+        slug: SlugSchema.describe("Dashboard a actualizar, p. ej. 'operacion-de-flota'"),
+        path: z.string().min(1).max(500).optional().describe("Archivo dentro de la carpeta de datos, p. ej. 'operacion-de-flota.xlsx' o 'plantillas/operacion-de-flota.xlsx'"),
+        sheet: z.string().max(120).optional().describe("Hoja del Excel; por defecto 'datos' o la primera"),
+        table: tableField.optional(),
+        data_as_of: IsoDateSchema.optional().describe("Fecha de corte AAAA-MM-DD; por defecto el último día del último mes del archivo"),
+        dry_run: z.boolean().default(true).describe("true = solo revisar y mostrar el resumen; false = publicar")
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true }
+    },
+    async (args, ctx) => {
+      if (!args.path === !args.table) throw new Error("Indica path (archivo en la carpeta de datos) o table (datos del Excel adjunto), pero no ambos.");
+      let header: Array<string | number | boolean | null>;
+      let rows: Array<Array<string | number | boolean | null>>;
+      let source: string;
+      if (args.path) {
+        if (!config.dataDir) throw new Error("No hay carpeta de datos configurada (DASHBOARDS_DATA_DIR). Pide al usuario que adjunte el Excel al chat y usa table.");
+        const r = await readSpreadsheet(config.dataDir, args.path, { maxRows: 5000 });
+        const preferred = args.sheet ?? (r.previews.some((p) => p.sheet === "datos") ? "datos" : r.previews[0]?.sheet);
+        const sheet = r.previews.find((p) => p.sheet === preferred);
+        if (!sheet) throw new Error(`No existe la hoja "${preferred}". Hojas: ${r.sheets.join(", ")}`);
+        if (sheet.truncated) throw new Error("El archivo tiene más de 5000 filas: agrega los datos por mes y segmento.");
+        header = sheet.header;
+        rows = sheet.rows;
+        source = `${r.file} › ${sheet.sheet}`;
+      } else {
+        header = args.table!.header;
+        rows = args.table!.rows;
+        source = "tabla enviada en el chat";
+      }
+      const r = await store.updateDataFromTable(args.slug, header, rows, { dataAsOf: args.data_as_of, dryRun: args.dry_run }, ctx.mcpReq.signal);
+      const lines = [
+        r.committed ? `✔ Datos actualizados y publicados: ${args.slug} (commit ${r.commitSha?.slice(0, 7)}).` : `Revisión (no se publicó nada todavía): ${args.slug}`,
+        `- Origen: ${source}`,
+        `- Antes: ${r.before.months}, ${r.before.segments.length} segmentos, ${r.before.rows} filas, corte ${r.before.dataAsOf}`,
+        `- Ahora: ${r.after.months}, ${r.after.segments.length} segmentos (${r.after.segments.join(", ")}), ${r.after.rows} filas, corte ${r.after.dataAsOf}`
+      ];
+      if (r.warnings.length) lines.push("Advertencias:", ...r.warnings.map((w) => `⚠ ${w}`));
+      lines.push(r.committed ? `- URL (cambios visibles en 1–3 min): ${r.url ?? "(configura SITE_URL)"}` : "Si el usuario confirma, vuelve a llamar con dry_run=false.");
+      return text(lines.join("\n"));
+    }
+  );
+
+  server.registerTool(
+    "dashboards_get_data_template",
+    {
+      title: "Plantilla de datos de un dashboard",
+      description: `Devuelve la estructura de datos que espera un dashboard (columnas, significado en español/inglés, formato, cómo se agrega) y un ejemplo con las últimas filas publicadas.
+Con save_csv=true guarda los datos actuales completos como CSV en la carpeta de datos (<slug>-datos-actuales.csv), para que el usuario los edite en Excel y luego actualice con dashboards_update_data.`,
+      inputSchema: z.strictObject({
+        slug: SlugSchema.describe("Dashboard, p. ej. 'ventas-por-canal'"),
+        save_csv: z.boolean().default(false).describe("Guardar los datos actuales como CSV en la carpeta de datos")
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async ({ slug, save_csv }, ctx) => {
+      const spec = await store.readTemplate(slug, ctx.mcpReq.signal);
+      const dict = measureDictionary(spec);
+      const keys = Object.keys(spec.measures);
+      const sample = spec.rows.slice(-Math.min(spec.rows.length, spec.segments.length * 2));
+      const lines = [
+        `# Estructura de datos de ${slug}`,
+        "",
+        "Hoja \"datos\" (una fila por mes y segmento):",
+        "",
+        "| columna | significado | meaning | formato | se agrega como |",
+        "|---|---|---|---|---|",
+        ...dict.map((d) => `| ${d.column} | ${d.es} | ${d.en} | ${d.format} | ${d.agg} |`),
+        "",
+        `Segmentos actuales: ${spec.segments.join(", ")}`,
+        `Meses publicados: ${spec.months[0]} a ${spec.months[spec.months.length - 1]} (${spec.months.length}). Corte: ${spec.dataAsOf}.`,
+        "",
+        "Últimas filas publicadas:",
+        "",
+        `| mes | segmento | ${keys.join(" | ")} |`,
+        `|---|---|${keys.map(() => "---").join("|")}|`,
+        ...sample.map((r) => `| ${r.m} | ${r.s} | ${keys.map((k) => r.v[k]).join(" | ")} |`)
+      ];
+      if (save_csv) {
+        if (!config.dataDir) throw new Error("No hay carpeta de datos configurada (DASHBOARDS_DATA_DIR); no puedo guardar el CSV.");
+        const csv = [["mes", "segmento", ...keys].join(";"), ...spec.rows.map((r) => [r.m, r.s, ...keys.map((k) => String(r.v[k] ?? "").replace(".", ","))].join(";"))].join("\r\n");
+        const saved = await writeCsvInside(config.dataDir, `${slug}-datos-actuales.csv`, csv);
+        lines.push("", `✔ Guardado: ${saved} (ábrelo con Excel; separador ";" y coma decimal).`);
+      }
+      return text(lines.join("\n"));
     }
   );
 

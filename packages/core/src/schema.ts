@@ -40,16 +40,39 @@ export const TagSchema = z
   .max(24, "Cada etiqueta admite como máximo 24 caracteres")
   .regex(/^[\p{L}\p{N}][\p{L}\p{N} _\-]*$/u, "Las etiquetas solo admiten letras, números, espacios, _ y -");
 
+/** Idiomas soportados por el portal y los dashboards. */
+export const LANGS = ["es", "en"] as const;
+export type Lang = (typeof LANGS)[number];
+export const LangSchema = z.enum(LANGS);
+
+const DescriptionSchema = z
+  .string()
+  .trim()
+  .max(400, "La descripción admite como máximo 400 caracteres")
+  .refine((v) => !CONTROL_CHARS.test(v), "La descripción contiene caracteres de control no permitidos");
+
+/** Título y descripción en otro idioma. */
+export const TranslationSchema = z.strictObject({
+  title: safeText(120, "El título traducido"),
+  description: DescriptionSchema.default("")
+});
+export type Translation = z.infer<typeof TranslationSchema>;
+
+export const TranslationsSchema = z.strictObject({
+  es: TranslationSchema.optional(),
+  en: TranslationSchema.optional()
+});
+export type Translations = z.infer<typeof TranslationsSchema>;
+
 export const DashboardMetaSchema = z.strictObject({
   slug: SlugSchema,
   title: safeText(120, "El título"),
   client: safeText(80, "El cliente"),
-  description: z
-    .string()
-    .trim()
-    .max(400, "La descripción admite como máximo 400 caracteres")
-    .refine((v) => !CONTROL_CHARS.test(v), "La descripción contiene caracteres de control no permitidos")
-    .default(""),
+  description: DescriptionSchema.default(""),
+  /** Idioma de `title` y `description`. */
+  lang: LangSchema.default("es"),
+  /** Título/descripción en otros idiomas (opcional). */
+  translations: TranslationsSchema.optional(),
   tags: z.array(TagSchema).max(8, "Máximo 8 etiquetas").default([]),
   /** Fecha de corte de los datos que muestra el dashboard (opcional). */
   dataAsOf: IsoDateSchema.optional(),
@@ -82,6 +105,14 @@ export type Catalog = z.infer<typeof CatalogSchema>;
 
 /** Lo que el portal recibe: el catálogo publicado (mismos campos). */
 export type PublicCatalog = Catalog;
+
+/** Título y descripción de un dashboard en el idioma pedido (con respaldo al original). */
+export function localizedMeta(meta: Pick<DashboardMeta, "title" | "description" | "lang" | "translations">, lang: Lang): { title: string; description: string; translated: boolean } {
+  if (meta.lang === lang) return { title: meta.title, description: meta.description, translated: true };
+  const t = meta.translations?.[lang];
+  if (t) return { title: t.title, description: t.description, translated: true };
+  return { title: meta.title, description: meta.description, translated: false };
+}
 
 export function emptyCatalog(now = new Date()): Catalog {
   return { version: 1, updatedAt: now.toISOString(), dashboards: [] };

@@ -49,6 +49,7 @@
 ### Portal
 - CSP estricta: `script-src 'self'`, `style-src 'self'` (sin `unsafe-inline`), `default-src 'none'`.
 - Todo texto del catálogo se inserta con `textContent` (probado contra XSS con `<img onerror>` y `<script>`).
+- Solo guarda en el navegador la preferencia de idioma (`localStorage`), nada más.
 - `Referrer-Policy: no-referrer`, `robots noindex`, defensa anti-clickjacking (no se muestra dentro de
   otro sitio), fuentes autoalojadas (sin peticiones a terceros que rastreen a los visitantes).
 
@@ -61,7 +62,13 @@
 - `BLOCKED_TERMS` se configura en el conector local y como *secret* de GitHub Actions: la lista de
   nombres reales **no** queda en el repositorio público.
 
+### Actualización desde Excel
+- `dashboards_update_data` solo reemplaza el bloque JSON de datos (`<script id="dashboard-spec" type="application/json">`),
+  serializado de forma segura (sin `</script>`), y vuelve a pasar todas las validaciones antes del commit.
+- Revisión previa obligatoria en el flujo (dry run) y errores fila por fila si la estructura no coincide.
+
 ### Lectura de Excel/CSV
+- El conector solo escribe CSV nuevos (sin sobrescribir) dentro de esa carpeta, a petición.
 - Solo dentro de `DASHBOARDS_DATA_DIR`, resolviendo `realpath` (bloquea `..`, rutas absolutas externas y
   enlaces simbólicos que salgan de la carpeta). Máximo 15 MB; solo `.xlsx`, `.csv`, `.tsv`.
 
