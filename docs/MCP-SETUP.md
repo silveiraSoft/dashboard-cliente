@@ -31,8 +31,8 @@ configurado en su Claude Desktop.
    - **Token de GitHub**: el `github_pat_…` (se guarda cifrado en el llavero del sistema).
    - **Repositorio**: `silveiraSoft/dashboard-cliente`.
    - **URL pública del portal**: `https://silveirasoft.github.io/dashboard-cliente/`.
-   - **Carpeta de Excel/CSV** (opcional): por ejemplo `C:\Dev\Claude\dashboard-cliente\datos`.
-     El conector solo puede leer dentro de esa carpeta.
+   - **Carpeta de trabajo**: por ejemplo `C:\Dev\Claude\dashboard-cliente\datos`. Ahí van las carpetas
+     de cada dashboard y los Excel. El conector solo puede leer y escribir dentro de esa carpeta.
    - **Términos bloqueados** (opcional): nombres reales que nunca deben publicarse, separados por comas.
 4. Activa la extensión. Claude Desktop usa su propio Node.js; no necesitas instalar nada más.
 
@@ -87,7 +87,63 @@ consulta la guía → lee los datos → genera el HTML → **valida** → te mue
 confirmación → publica → te da el enlace. Claude Desktop te pedirá aprobar cada herramienta que
 escribe (crear, actualizar, eliminar): revisa siempre antes de aprobar.
 
-## Flujo recomendado: un Excel por dashboard
+## Flujo principal: una carpeta por dashboard
+
+Cada dashboard vive en una carpeta dentro de tu **carpeta de trabajo** (la que configuras en la extensión,
+por ejemplo `C:\Dev\Claude\dashboard-cliente\datos`):
+
+```
+datos\
+├── ventas-por-canal\        ← carpeta del dashboard
+│   ├── index.html           ← archivo principal (obligatorio)
+│   ├── estilos.css          ← opcional
+│   ├── app.js               ← opcional
+│   ├── datos.json / .csv    ← opcional (el código puede leerlos con fetch)
+│   └── img\logo.png         ← opcional
+└── ventas-por-canal.xlsx    ← la fuente de datos (Excel)
+```
+
+Al publicar, el conector **empaqueta** la carpeta en un solo HTML seguro, asocia ese HTML a una **card**
+(título y cliente) y lo sube al portal.
+
+| Quieres… | Dile a Claude |
+|---|---|
+| Crear el dashboard desde un Excel | "Con el Excel ventas-por-canal.xlsx crea un dashboard interactivo de ventas por canal y guárdalo en la carpeta ventas-por-canal." |
+| Ajustarlo | "Cambia el gráfico de barras por uno de líneas y agrega un filtro por región; guarda los cambios en la misma carpeta." |
+| Ver tus carpetas | "¿Qué carpetas de dashboards tengo listas?" |
+| Subirlo como card nueva | "Publica la carpeta ventas-por-canal como un dashboard llamado 'Ventas por canal' del cliente Demo Gamma Retail." |
+| Actualizar una card con una carpeta | "Actualiza el dashboard ventas-por-canal con el contenido de la carpeta ventas-por-canal." |
+| Editar uno ya publicado | "Descarga el dashboard operacion-de-flota a una carpeta para editarlo." |
+| Listar | "Lista los dashboards publicados" / "Lista solo los míos". |
+| Eliminar | "Elimina el dashboard inventario-por-bodega." |
+
+En cada publicación Claude primero hace una **revisión sin publicar**: te dice qué archivos incrustó, cuáles
+no se usan, el tamaño final y si pasa la validación de seguridad. Publica solo cuando confirmas.
+
+## Varias personas publicando
+
+El conector está pensado para que otras personas publiquen sus propios dashboards desde **su propia cuenta
+de Claude**. Cada persona instala la extensión con **su propio token de GitHub**. Cada card guarda quién la
+publicó (`@usuario`), y el conector impide modificar o eliminar por error la card de otra persona, salvo
+autorización expresa.
+
+GitHub solo permite tokens *fine-grained* de otras personas sobre repositorios de una **organización**. Con
+un repositorio personal (como `silveiraSoft/dashboard-cliente`), los colaboradores tendrían que usar tokens
+*classic*, que dan acceso a todos sus repositorios. Por eso, para varios publicadores:
+
+1. Crea una organización gratuita en GitHub (por ejemplo `tableros-demo`) y **transfiere** el repo
+   (Settings → General → Transfer). GitHub redirige la dirección vieja del repo. El portal pasará a
+   `https://<organización>.github.io/dashboard-cliente/`: actualiza la URL en la extensión.
+2. Invita a cada publicador a la organización con permiso **Write** sobre el repo.
+3. Cada publicador crea su token *fine-grained* con **Resource owner = la organización**, solo ese repo,
+   **Contents: Read and write**. Si quieres aprobarlos, activa en la organización
+   *Settings → Personal access tokens → Require approval*.
+4. Para quitarle el acceso a alguien, sácalo de la organización: su token deja de funcionar.
+
+> La protección entre publicadores la aplica el conector. Una persona con permiso de escritura que use Git
+> directamente podría saltársela. El historial de Git registra siempre quién cambió qué, y todo se puede revertir.
+
+## Flujo alternativo: un Excel por dashboard (datos de plantilla)
 
 Cada dashboard tiene su Excel plantilla en `datos\plantillas\<slug>.xlsx`, con la hoja **datos**
 (`mes | segmento | medidas…`) y la hoja **diccionario**, que explica cada columna en español e inglés.
@@ -112,6 +168,11 @@ publica nada.
 | `dashboards_list_clients` | lectura | Clientes, número de tableros y última actualización |
 | `dashboards_get` | lectura | Metadatos y, opcionalmente, el HTML actual |
 | `dashboards_get_authoring_guide` | lectura | Reglas para generar el HTML |
+| `dashboards_list_local_folders` | lectura local | Carpetas con `index.html` en la carpeta de trabajo |
+| `dashboards_create_from_folder` | escritura | Publica una carpeta como card nueva (revisa primero) |
+| `dashboards_update_from_folder` | escritura | Reemplaza el contenido de una card con una carpeta (revisa primero) |
+| `dashboards_save_draft` | escritura local | Guarda `<carpeta>/index.html` en la carpeta de trabajo |
+| `dashboards_export_to_folder` | escritura local | Descarga un dashboard publicado a una carpeta para editarlo |
 | `dashboards_get_data_template` | lectura (+ guarda CSV opcional) | Columnas del Excel de un dashboard y sus datos actuales |
 | `dashboards_update_data` | escritura | Actualiza los datos desde un Excel/CSV con la misma estructura (revisa primero) |
 | `dashboards_validate_html` | lectura | Valida un HTML sin publicar |

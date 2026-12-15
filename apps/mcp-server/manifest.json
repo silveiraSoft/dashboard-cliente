@@ -2,8 +2,8 @@
   "manifest_version": "0.3",
   "name": "dashboards-portal",
   "display_name": "Portal de dashboards",
-  "version": "1.1.0",
-  "description": "Crea, actualiza, lista y elimina los dashboards del portal público desde Claude, con validación de seguridad antes de publicar.",
+  "version": "1.2.0",
+  "description": "Publica, actualiza, lista y elimina dashboards del portal público desde Claude: carpetas con index.html, Excel o HTML, con validación de seguridad.",
   "long_description": "Conecta Claude Desktop con el repositorio de GitHub del portal de dashboards. Cada cambio se valida (sin red, sin secretos, sin términos bloqueados) y se publica como un commit; GitHub Actions actualiza el sitio en 1-3 minutos. También lee Excel/CSV de una carpeta local para construir los dashboards.",
   "author": {
     "name": "silveiraSoft"
@@ -48,8 +48,8 @@
     },
     "data_dir": {
       "type": "directory",
-      "title": "Carpeta de Excel/CSV (opcional)",
-      "description": "Carpeta local desde la que el conector puede leer hojas de cálculo. Nada fuera de ella es accesible.",
+      "title": "Carpeta de trabajo (dashboards y Excel)",
+      "description": "Carpeta local con las carpetas de cada dashboard (index.html + archivos) y los Excel/CSV. Nada fuera de ella es accesible.",
       "required": false
     },
     "blocked_terms": {
@@ -129,6 +129,26 @@
     {
       "name": "dashboards_read_spreadsheet",
       "description": "Lee un Excel/CSV de la carpeta de datos"
+    },
+    {
+      "name": "dashboards_list_local_folders",
+      "description": "Lista las carpetas locales con index.html"
+    },
+    {
+      "name": "dashboards_create_from_folder",
+      "description": "Publica una carpeta (index.html + archivos) como card nueva"
+    },
+    {
+      "name": "dashboards_update_from_folder",
+      "description": "Actualiza una card con el contenido de una carpeta"
+    },
+    {
+      "name": "dashboards_save_draft",
+      "description": "Guarda un borrador <carpeta>/index.html en la carpeta de trabajo"
+    },
+    {
+      "name": "dashboards_export_to_folder",
+      "description": "Descarga un dashboard publicado a una carpeta para editarlo"
     }
   ]
 }

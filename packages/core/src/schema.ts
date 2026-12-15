@@ -74,6 +74,8 @@ export const DashboardMetaSchema = z.strictObject({
   /** Título/descripción en otros idiomas (opcional). */
   translations: TranslationsSchema.optional(),
   tags: z.array(TagSchema).max(8, "Máximo 8 etiquetas").default([]),
+  /** Usuario de GitHub que publicó el dashboard (lo registra el conector). */
+  publishedBy: z.string().regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/).optional(),
   /** Fecha de corte de los datos que muestra el dashboard (opcional). */
   dataAsOf: IsoDateSchema.optional(),
   createdAt: IsoDateTimeSchema,

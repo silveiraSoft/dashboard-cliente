@@ -4,7 +4,7 @@
  * Uso: npm run build && npm run smoke
  */
 import { strict as assert } from "node:assert";
-import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -15,6 +15,7 @@ const gh = await startFakeGitHub({ "README.md": "x" });
 const dataDir = await mkdtemp(join(tmpdir(), "datos-"));
 await writeFile(join(dataDir, "ventas.csv"), "mes;canal;ventas\n2026-10;Tiendas;100\n2026-11;Tiendas;120\n");
 await copyFile("../../datos/plantillas/ventas-por-canal.xlsx", join(dataDir, "ventas-por-canal.xlsx"));
+await cp("../../tests/fixtures/dashboard-carpeta", join(dataDir, "ventas-gamma"), { recursive: true });
 const TEMPLATE = await readFile("../../content/dashboards/ventas-por-canal.html", "utf8");
 
 const client = new Client({ name: "smoke-test", version: "1.0.0" });
@@ -43,17 +44,22 @@ const { tools } = await client.listTools();
 const names = tools.map((t) => t.name).sort();
 assert.deepEqual(names, [
   "dashboards_create",
+  "dashboards_create_from_folder",
   "dashboards_delete",
+  "dashboards_export_to_folder",
   "dashboards_get",
   "dashboards_get_authoring_guide",
   "dashboards_get_data_template",
   "dashboards_list",
   "dashboards_list_clients",
   "dashboards_list_data_files",
+  "dashboards_list_local_folders",
   "dashboards_publish_status",
   "dashboards_read_spreadsheet",
+  "dashboards_save_draft",
   "dashboards_update",
   "dashboards_update_data",
+  "dashboards_update_from_folder",
   "dashboards_validate_html"
 ]);
 for (const t of tools) assert.ok(t.annotations, `${t.name} sin annotations`);
@@ -111,8 +117,31 @@ assert.match(r.text, /publicados/);
 r = await call("dashboards_update_data", { slug: "ventas-por-canal", table: { header: ["mes", "x"], rows: [["2026-12", 1]] } });
 assert.equal(r.isError, true);
 
+// Flujo carpeta: index.html + archivos -> card
+r = await call("dashboards_list_local_folders");
+assert.match(r.text, /ventas-gamma/);
+r = await call("dashboards_create_from_folder", { folder: "ventas-gamma", title: "Ventas Gamma (carpeta)", client: "Demo Gamma Retail" });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /no se publicó nada/);
+r = await call("dashboards_create_from_folder", { folder: "ventas-gamma", title: "Ventas Gamma (carpeta)", client: "Demo Gamma Retail", slug: "ventas-gamma", dry_run: false });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /Publicado/);
+r = await call("dashboards_export_to_folder", { slug: "ventas-gamma", folder: "ventas-gamma-edicion" });
+assert.ok(!r.isError, r.text);
+r = await call("dashboards_save_draft", { folder: "ventas-gamma-edicion", html: "<!doctype html><title>v2</title><p>v2</p>", overwrite: true });
+assert.ok(!r.isError, r.text);
+r = await call("dashboards_update_from_folder", { slug: "ventas-gamma", folder: "ventas-gamma-edicion", dry_run: false });
+assert.ok(!r.isError, r.text);
+r = await call("dashboards_get", { slug: "ventas-gamma", include_html: true });
+assert.match(r.text, /<p>v2<\/p>/);
+r = await call("dashboards_create_from_folder", { folder: "../../etc", title: "x", client: "x" });
+assert.equal(r.isError, true);
+r = await call("dashboards_list", { published_by: "me", response_format: "json" });
+assert.ok((r.structuredContent as { total: number }).total >= 2);
+
 r = await call("dashboards_publish_status");
 assert.match(r.text, /publicado/);
+assert.match(r.text, /@demo-owner/);
 
 r = await call("dashboards_list", { limit: 0 });
 assert.equal(r.isError, true, "argumentos inválidos deben rechazarse");

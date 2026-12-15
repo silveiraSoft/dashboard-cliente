@@ -92,6 +92,21 @@ export class DashboardStore {
     this.gh = gh ?? new GitHubClient(config);
   }
 
+  /** Usuario de GitHub del token (autor de las publicaciones). */
+  me(signal?: AbortSignal): Promise<string> {
+    assertReady(this.config);
+    return this.gh.currentLogin(signal);
+  }
+
+  /** Evita modificar por error un dashboard publicado por otra persona. */
+  private checkOwner(current: DashboardMeta, me: string, allowOther: boolean | undefined): void {
+    if (current.publishedBy && current.publishedBy.toLowerCase() !== me.toLowerCase() && !allowOther) {
+      throw new Error(
+        `El dashboard "${current.slug}" lo publicó @${current.publishedBy} y tú estás conectado como @${me}. No se modificó. Si de verdad debes cambiarlo (con su autorización), repite la operación con allow_other_owner=true.`
+      );
+    }
+  }
+
   dashboardUrl(slug: string): string | null {
     return this.config.siteUrl ? `${this.config.siteUrl}#/d/${slug}` : null;
   }
@@ -163,6 +178,7 @@ export class DashboardStore {
     const tags = input.tags ?? [];
     const warnings = this.checkContent(input.html, { title: input.title, client: input.client, description, tags, translations: input.translations });
     const html = input.html;
+    const me = await this.me(signal);
     const { meta, commitSha } = await this.transact(signal, (catalog, now) => {
       const taken = catalog.dashboards.map((d) => d.slug);
       let slug: string;
@@ -180,6 +196,7 @@ export class DashboardStore {
         description,
         lang: input.lang ?? "es",
         translations: input.translations,
+        publishedBy: me,
         tags,
         dataAsOf: input.dataAsOf,
         createdAt: iso,
@@ -197,11 +214,13 @@ export class DashboardStore {
     return { meta, commitSha, url: this.dashboardUrl(meta.slug), warnings };
   }
 
-  async update(input: UpdateInput, signal?: AbortSignal): Promise<WriteResult> {
+  async update(input: UpdateInput, signal?: AbortSignal, opts: { allowOtherOwner?: boolean } = {}): Promise<WriteResult> {
     let warnings: ValidationResult["warnings"] = [];
+    const me = await this.me(signal);
     const { meta, commitSha } = await this.transact(signal, (catalog, now) => {
       const current = catalog.dashboards.find((d) => d.slug === input.slug);
       if (!current) throw new Error(`No existe el dashboard "${input.slug}". Usa dashboards_list para ver los slugs disponibles.`);
+      this.checkOwner(current, me, opts.allowOtherOwner);
       const merged = {
         title: input.title ?? current.title,
         client: input.client ?? current.client,
@@ -250,12 +269,13 @@ export class DashboardStore {
     slug: string,
     header: Cell[],
     body: Cell[][],
-    opts: { dataAsOf?: string; dryRun: boolean },
+    opts: { dataAsOf?: string; dryRun: boolean; allowOtherOwner?: boolean },
     signal?: AbortSignal
   ): Promise<DataUpdateSummary> {
     const catalog = await this.readCatalog(signal);
     const meta = catalog.dashboards.find((d) => d.slug === slug);
     if (!meta) throw new Error(`No existe el dashboard "${slug}". Usa dashboards_list para ver los slugs disponibles.`);
+    this.checkOwner(meta, await this.me(signal), opts.allowOtherOwner);
     const html = await this.readHtml(slug, signal);
     if (html === null) throw new Error(`No se encontró el HTML de "${slug}" en el repositorio.`);
     const spec = extractSpec(html);
@@ -283,7 +303,7 @@ export class DashboardStore {
     };
     if (opts.dryRun) return summary;
     if (newHtml === html) throw new Error("Los datos del archivo son idénticos a los publicados: no hay nada que actualizar.");
-    const r = await this.update({ slug, html: newHtml, dataAsOf }, signal);
+    const r = await this.update({ slug, html: newHtml, dataAsOf }, signal, { allowOtherOwner: opts.allowOtherOwner });
     return { ...summary, committed: true, commitSha: r.commitSha, warnings: [...summary.warnings, ...r.warnings.map((w) => w.message)] };
   }
 
@@ -293,10 +313,12 @@ export class DashboardStore {
     return extractSpec(html);
   }
 
-  async remove(slug: string, signal?: AbortSignal): Promise<{ meta: DashboardMeta; commitSha: string }> {
+  async remove(slug: string, signal?: AbortSignal, opts: { allowOtherOwner?: boolean } = {}): Promise<{ meta: DashboardMeta; commitSha: string }> {
+    const me = await this.me(signal);
     return this.transact(signal, (catalog, now) => {
       const current = catalog.dashboards.find((d) => d.slug === slug);
       if (!current) throw new Error(`No existe el dashboard "${slug}". Usa dashboards_list para ver los slugs disponibles.`);
+      this.checkOwner(current, me, opts.allowOtherOwner);
       return {
         meta: current,
         catalog: removeDashboard(catalog, slug, now),

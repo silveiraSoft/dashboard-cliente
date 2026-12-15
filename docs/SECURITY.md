@@ -62,6 +62,17 @@
 - `BLOCKED_TERMS` se configura en el conector local y como *secret* de GitHub Actions: la lista de
   nombres reales **no** queda en el repositorio público.
 
+### Publicación desde carpetas
+- La carpeta debe estar dentro de la carpeta de trabajo; se resuelven `realpath` y se ignoran enlaces que salen
+  de ella; las referencias `../` del HTML no pueden leer fuera de la carpeta. Límites: 300 archivos, 25 MB de
+  origen y 3 MB de HTML final.
+- El CSS, el JS, las imágenes y los datos se incrustan (sin `</script>` ni `<!--` sin escapar) y el resultado pasa
+  por la misma validación que cualquier HTML. Los datos leídos con `fetch` se sirven desde memoria: la CSP sigue
+  sin permitir red.
+- Autoría: cada card guarda `publishedBy` (usuario de GitHub del token). El conector rechaza cambios sobre cards
+  ajenas salvo `allow_other_owner=true`. Es una protección del conector, no del repositorio (ver MCP-SETUP →
+  Varias personas publicando).
+
 ### Actualización desde Excel
 - `dashboards_update_data` solo reemplaza el bloque JSON de datos (`<script id="dashboard-spec" type="application/json">`),
   serializado de forma segura (sin `</script>`), y vuelve a pasar todas las validaciones antes del commit.

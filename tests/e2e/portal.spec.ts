@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
+import { bundleFolder } from "../../apps/mcp-server/src/bundle.js";
 
 const cards = (page: Page) => page.locator("li.card");
 
@@ -91,6 +93,17 @@ test.describe("visor aislado", () => {
     await expect(inner.locator(".period")).toContainText("Norte");
     await page.getByRole("link", { name: /Todos los tableros/ }).click();
     await expect(cards(page)).toHaveCount(7);
+  });
+
+  test("una carpeta empaquetada (index.html + CSS/JS/datos) funciona en el visor aislado, incluido fetch de datos locales", async ({ page }) => {
+    const folder = fileURLToPath(new URL("../fixtures/dashboard-carpeta", import.meta.url));
+    const { html } = await bundleFolder(folder);
+    await page.route("**/data/d/ventas-por-canal.json", (route) => route.fulfill({ json: { slug: "ventas-por-canal", html } }));
+    await page.goto("./#/d/ventas-por-canal");
+    const inner = page.frameLocator("iframe.stage__frame").frameLocator("iframe");
+    await expect(inner.locator("#t")).toHaveText("Ventas Demo Gamma Retail");
+    await expect(inner.locator("#total")).toHaveText("Total: 200");
+    await expect(inner.locator("h1")).toHaveCSS("color", "rgb(14, 107, 116)");
   });
 
   test("slug inexistente o inválido muestra un mensaje", async ({ page }) => {

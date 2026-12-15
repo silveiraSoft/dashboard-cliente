@@ -17,6 +17,8 @@ import {
 import type { Config } from "./config.js";
 import { AUTHORING_GUIDE } from "./guide.js";
 import { listDataFiles, readSpreadsheet, writeCsvInside } from "./spreadsheet.js";
+import { bundleFolder, resolveFolder } from "./bundle.js";
+import { listLocalFolders, writeIndexHtml } from "./localfs.js";
 import { DashboardStore } from "./store.js";
 
 const CHARACTER_LIMIT = 25_000;
@@ -29,7 +31,7 @@ const json = <T extends Record<string, unknown>>(data: T) => ({ content: [{ type
 function metaLine(d: DashboardMeta, url: string | null): string {
   const parts = [
     `## ${d.title} (${d.slug})`,
-    `- Cliente: ${d.client}`,
+    `- Cliente: ${d.client}${d.publishedBy ? ` · publicado por @${d.publishedBy}` : ""}`,
     `- Idioma: ${d.lang}${d.translations ? ` · traducciones: ${Object.keys(d.translations).join(", ")}${d.translations.en ? ` (EN: "${d.translations.en.title}")` : ""}` : " · sin traducción"}`,
     `- Actualizado: ${d.updatedAt}${d.dataAsOf ? ` · datos al ${d.dataAsOf}` : ""}`,
     d.tags.length ? `- Etiquetas: ${d.tags.join(", ")}` : "",
@@ -66,6 +68,7 @@ export function registerTools(server: McpServer, config: Config, store: Dashboar
         client: z.string().max(80).optional().describe("Nombre exacto del cliente (ver dashboards_list_clients)"),
         updated_from: IsoDateSchema.optional().describe("Fecha mínima de actualización AAAA-MM-DD (inclusive)"),
         updated_to: IsoDateSchema.optional().describe("Fecha máxima de actualización AAAA-MM-DD (inclusive)"),
+        published_by: z.string().max(39).optional().describe("'me' para ver solo los míos, o un usuario de GitHub"),
         limit: z.number().int().min(1).max(100).default(25).describe("Máximo de resultados"),
         offset: z.number().int().min(0).default(0).describe("Resultados a saltar (paginación)"),
         response_format: ResponseFormat
@@ -74,7 +77,11 @@ export function registerTools(server: McpServer, config: Config, store: Dashboar
     },
     async (args, ctx) => {
       const catalog = await store.readCatalog(ctx.mcpReq.signal);
-      const all = filterDashboards(catalog.dashboards, { query: args.query, client: args.client, updatedFrom: args.updated_from, updatedTo: args.updated_to });
+      let all = filterDashboards(catalog.dashboards, { query: args.query, client: args.client, updatedFrom: args.updated_from, updatedTo: args.updated_to });
+      if (args.published_by) {
+        const who = (args.published_by.toLowerCase() === "me" ? await store.me(ctx.mcpReq.signal) : args.published_by).toLowerCase();
+        all = all.filter((d) => (d.publishedBy ?? "").toLowerCase() === who);
+      }
       let items = all.slice(args.offset, args.offset + args.limit);
       const render = (list: DashboardMeta[]) => {
         const next = args.offset + list.length;
@@ -180,7 +187,8 @@ export function registerTools(server: McpServer, config: Config, store: Dashboar
     },
     async (_args, ctx) => {
       const { head, run } = await store.deployStatus(ctx.mcpReq.signal);
-      const lines = [`- Portal: ${store.siteUrl ?? "(configura SITE_URL)"}`, `- Último commit en la rama: ${head.slice(0, 7)}`];
+      const me = await store.me(ctx.mcpReq.signal).catch(() => "?");
+      const lines = [`- Portal: ${store.siteUrl ?? "(configura SITE_URL)"}`, `- Conectado como: @${me}`, `- Último commit en la rama: ${head.slice(0, 7)}`];
       if (!run) lines.push("- No pude leer GitHub Actions (el token necesita 'Actions: Read' para esta consulta). El sitio suele actualizarse en 1–3 minutos.");
       else {
         const done = run.status === "completed";
@@ -238,6 +246,7 @@ Para cambiar datos conservando el diseño: dashboards_get con include_html=true,
         data_as_of: IsoDateSchema.nullable().optional().describe("Nueva fecha de corte AAAA-MM-DD, o null para quitarla"),
         lang: LangSchema.optional().describe("Idioma de title y description"),
         translations: translationsField.nullable().optional().describe("Reemplaza las traducciones (null las quita)"),
+        allow_other_owner: z.boolean().default(false).describe("Solo si el usuario confirma que debe modificar un dashboard publicado por otra persona"),
         html: htmlField.optional()
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
@@ -245,7 +254,8 @@ Para cambiar datos conservando el diseño: dashboards_get con include_html=true,
     async (args, ctx) => {
       const r = await store.update(
         { slug: args.slug, title: args.title, client: args.client, description: args.description, tags: args.tags, dataAsOf: args.data_as_of, lang: args.lang, translations: args.translations, html: args.html },
-        ctx.mcpReq.signal
+        ctx.mcpReq.signal,
+        { allowOtherOwner: args.allow_other_owner }
       );
       const warn = r.warnings.length ? `\nAdvertencias:\n${formatFindings({ errors: [], warnings: r.warnings })}` : "";
       return text(`✔ Dashboard actualizado: "${r.meta.title}" (${r.meta.slug}).\n- Commit: ${r.commitSha.slice(0, 7)}\n- URL (cambios visibles en 1–3 min): ${r.url ?? "(configura SITE_URL)"}${warn}`);
@@ -259,13 +269,14 @@ Para cambiar datos conservando el diseño: dashboards_get con include_html=true,
       description: "Elimina un dashboard del portal público (borra su HTML y su entrada del catálogo en un commit; el historial de Git permite recuperarlo). Confirma SIEMPRE con el usuario antes y repite el slug en confirm_slug.",
       inputSchema: z.strictObject({
         slug: SlugSchema.describe("Dashboard a eliminar"),
-        confirm_slug: z.string().describe("Repite exactamente el slug para confirmar la eliminación")
+        confirm_slug: z.string().describe("Repite exactamente el slug para confirmar la eliminación"),
+        allow_other_owner: z.boolean().default(false).describe("Solo si el usuario confirma que debe modificar un dashboard publicado por otra persona"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true }
     },
-    async ({ slug, confirm_slug }, ctx) => {
+    async ({ slug, confirm_slug, allow_other_owner }, ctx) => {
       if (confirm_slug !== slug) throw new Error("confirm_slug no coincide con slug: no se eliminó nada. Confirma con el usuario y repite el slug exacto.");
-      const r = await store.remove(slug, ctx.mcpReq.signal);
+      const r = await store.remove(slug, ctx.mcpReq.signal, { allowOtherOwner: allow_other_owner });
       return text(`✔ Eliminado "${r.meta.title}" (${slug}). Commit ${r.commitSha.slice(0, 7)}. Desaparecerá del portal en 1–3 minutos. Se puede recuperar desde el historial de Git si fue un error.`);
     }
   );
@@ -293,7 +304,8 @@ Si no conoces la estructura, usa dashboards_get_data_template. Solo funciona con
         sheet: z.string().max(120).optional().describe("Hoja del Excel; por defecto 'datos' o la primera"),
         table: tableField.optional(),
         data_as_of: IsoDateSchema.optional().describe("Fecha de corte AAAA-MM-DD; por defecto el último día del último mes del archivo"),
-        dry_run: z.boolean().default(true).describe("true = solo revisar y mostrar el resumen; false = publicar")
+        dry_run: z.boolean().default(true).describe("true = solo revisar y mostrar el resumen; false = publicar"),
+        allow_other_owner: z.boolean().default(false).describe("Solo si el usuario confirma que debe modificar un dashboard publicado por otra persona"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true }
     },
@@ -317,7 +329,7 @@ Si no conoces la estructura, usa dashboards_get_data_template. Solo funciona con
         rows = args.table!.rows;
         source = "tabla enviada en el chat";
       }
-      const r = await store.updateDataFromTable(args.slug, header, rows, { dataAsOf: args.data_as_of, dryRun: args.dry_run }, ctx.mcpReq.signal);
+      const r = await store.updateDataFromTable(args.slug, header, rows, { dataAsOf: args.data_as_of, dryRun: args.dry_run, allowOtherOwner: args.allow_other_owner }, ctx.mcpReq.signal);
       const lines = [
         r.committed ? `✔ Datos actualizados y publicados: ${args.slug} (commit ${r.commitSha?.slice(0, 7)}).` : `Revisión (no se publicó nada todavía): ${args.slug}`,
         `- Origen: ${source}`,
@@ -372,6 +384,162 @@ Con save_csv=true guarda los datos actuales completos como CSV en la carpeta de 
         lines.push("", `✔ Guardado: ${saved} (ábrelo con Excel; separador ";" y coma decimal).`);
       }
       return text(lines.join("\n"));
+    }
+  );
+
+  /* ----------------- Carpetas locales (index.html + archivos) ----------------- */
+
+  const needWorkDir = () => {
+    if (!config.dataDir) throw new Error("No hay carpeta de trabajo configurada (DASHBOARDS_DATA_DIR). Configúrala en la extensión para publicar carpetas de dashboards.");
+    return config.dataDir;
+  };
+
+  const folderSummary = (b: Awaited<ReturnType<typeof bundleFolder>>, folder: string) => {
+    const r = store.validate(b.html);
+    const lines = [
+      `- Carpeta: ${folder} (archivo principal: ${b.entry})`,
+      `- Incrustados: ${b.inlined.styles.length} CSS, ${b.inlined.scripts.length} JS, ${new Set(b.inlined.assets).size} imágenes/fuentes, ${b.inlined.dataFiles.length} archivos de datos`,
+      `- Tamaño: carpeta ${(b.sourceBytes / 1024).toFixed(0)} KB → HTML publicado ${(b.bytes / 1024).toFixed(0)} KB`
+    ];
+    if (b.unused.length) lines.push(`- Archivos no usados (no se publican): ${b.unused.slice(0, 10).join(", ")}${b.unused.length > 10 ? "…" : ""}`);
+    for (const w of b.warnings) lines.push(`⚠ ${w}`);
+    const findings = formatFindings(r);
+    if (findings) lines.push(findings);
+    return { ok: r.ok, text: lines.join("\n") };
+  };
+
+  server.registerTool(
+    "dashboards_list_local_folders",
+    {
+      title: "Listar carpetas de dashboards locales",
+      description: "Lista las carpetas de la carpeta de trabajo que contienen un index.html (dashboards listos o en preparación), indicando si su nombre coincide con un dashboard publicado.",
+      inputSchema: z.strictObject({}),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async (_args, ctx) => {
+      const workDir = needWorkDir();
+      const [folders, catalog] = await Promise.all([listLocalFolders(workDir), store.readCatalog(ctx.mcpReq.signal).catch(() => null)]);
+      if (!folders.length) return text("No hay carpetas con index.html en la carpeta de trabajo. Guarda uno con dashboards_save_draft o copia la carpeta del dashboard allí.");
+      const slugs = new Set(catalog?.dashboards.map((d) => d.slug) ?? []);
+      return text(
+        ["# Carpetas de dashboards", "", ...folders.map((f) => {
+          const name = f.folder.split("/").pop() ?? f.folder;
+          return `- ${f.folder} (${f.files} archivos, ${(f.bytes / 1024).toFixed(0)} KB, modificado ${f.modified.slice(0, 10)})${slugs.has(name) ? ` → coincide con el dashboard publicado "${name}"` : ""}`;
+        })].join("\n")
+      );
+    }
+  );
+
+  server.registerTool(
+    "dashboards_create_from_folder",
+    {
+      title: "Publicar una carpeta como dashboard nuevo",
+      description: `Publica una carpeta de la carpeta de trabajo (index.html principal + CSS/JS/imágenes/datos) como un dashboard NUEVO asociado a una card (título y cliente).
+El conector empaqueta todo en un solo HTML seguro (incluye los archivos de datos que el código lee con fetch).
+Primero llama con dry_run=true y muestra el resumen al usuario; publica con dry_run=false cuando confirme.`,
+      inputSchema: z.strictObject({
+        folder: z.string().min(1).max(130).describe("Carpeta dentro de la carpeta de trabajo, p. ej. 'ventas-2027' (ver dashboards_list_local_folders)"),
+        title: DashboardMetaSchema.shape.title.describe("Nombre de la card"),
+        client: DashboardMetaSchema.shape.client.describe("Cliente de la card"),
+        description: z.string().max(400).optional(),
+        tags: z.array(TagSchema).max(8).optional(),
+        data_as_of: IsoDateSchema.optional(),
+        slug: SlugSchema.optional().describe("Identificador en la URL; por defecto se genera desde el título"),
+        lang: LangSchema.default("es"),
+        translations: translationsField.optional(),
+        dry_run: z.boolean().default(true).describe("true = solo revisar; false = publicar")
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+    },
+    async (args, ctx) => {
+      const workDir = needWorkDir();
+      const b = await bundleFolder(await resolveFolder(workDir, args.folder));
+      const sum = folderSummary(b, args.folder);
+      if (args.dry_run || !sum.ok) {
+        return text(`${sum.ok ? "Revisión OK (no se publicó nada todavía)." : "✖ No se puede publicar todavía:"} Card: "${args.title}" · ${args.client}\n${sum.text}\n${sum.ok ? "Si el usuario confirma, vuelve a llamar con dry_run=false." : "Corrige el index.html o sus archivos y vuelve a revisar."}`);
+      }
+      const r = await store.create(
+        { title: args.title, client: args.client, description: args.description, tags: args.tags, dataAsOf: args.data_as_of, slug: args.slug, lang: args.lang, translations: args.translations, html: b.html },
+        ctx.mcpReq.signal
+      );
+      return text(`✔ Publicado: "${r.meta.title}" (${r.meta.slug}) para ${r.meta.client}, por @${r.meta.publishedBy}.\n${sum.text}\n- Commit: ${r.commitSha.slice(0, 7)}\n- URL (disponible en 1–3 min): ${r.url ?? "(configura SITE_URL)"}`);
+    }
+  );
+
+  server.registerTool(
+    "dashboards_update_from_folder",
+    {
+      title: "Actualizar un dashboard con una carpeta",
+      description: `Reemplaza el contenido de un dashboard publicado (card existente) con una carpeta de la carpeta de trabajo (index.html + archivos). Conserva la card; opcionalmente cambia sus metadatos.
+Primero dry_run=true y confirma con el usuario; luego dry_run=false.`,
+      inputSchema: z.strictObject({
+        slug: SlugSchema.describe("Dashboard (card) a actualizar"),
+        folder: z.string().min(1).max(130).describe("Carpeta con el index.html nuevo"),
+        title: DashboardMetaSchema.shape.title.optional(),
+        description: z.string().max(400).optional(),
+        tags: z.array(TagSchema).max(8).optional(),
+        data_as_of: IsoDateSchema.nullable().optional(),
+        translations: translationsField.nullable().optional(),
+        dry_run: z.boolean().default(true).describe("true = solo revisar; false = publicar"),
+        allow_other_owner: z.boolean().default(false).describe("Solo si el usuario confirma que debe modificar un dashboard publicado por otra persona"),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true }
+    },
+    async (args, ctx) => {
+      const workDir = needWorkDir();
+      const catalog = await store.readCatalog(ctx.mcpReq.signal);
+      const current = catalog.dashboards.find((d) => d.slug === args.slug);
+      if (!current) throw new Error(`No existe el dashboard "${args.slug}". Para una card nueva usa dashboards_create_from_folder.`);
+      const b = await bundleFolder(await resolveFolder(workDir, args.folder));
+      const sum = folderSummary(b, args.folder);
+      if (args.dry_run || !sum.ok) {
+        return text(`${sum.ok ? "Revisión OK (no se publicó nada todavía)." : "✖ No se puede publicar todavía:"} Card: "${current.title}" (${current.slug})${current.publishedBy ? ` de @${current.publishedBy}` : ""}\n${sum.text}\n${sum.ok ? "Si el usuario confirma, vuelve a llamar con dry_run=false." : "Corrige el index.html o sus archivos y vuelve a revisar."}`);
+      }
+      const r = await store.update(
+        { slug: args.slug, html: b.html, title: args.title, description: args.description, tags: args.tags, dataAsOf: args.data_as_of, translations: args.translations },
+        ctx.mcpReq.signal,
+        { allowOtherOwner: args.allow_other_owner }
+      );
+      return text(`✔ Actualizado: "${r.meta.title}" (${r.meta.slug}).\n${sum.text}\n- Commit: ${r.commitSha.slice(0, 7)}\n- URL (cambios visibles en 1–3 min): ${r.url ?? "(configura SITE_URL)"}`);
+    }
+  );
+
+  server.registerTool(
+    "dashboards_save_draft",
+    {
+      title: "Guardar borrador en una carpeta local",
+      description: "Guarda un HTML de dashboard como <carpeta>/index.html en la carpeta de trabajo del usuario, para seguir trabajándolo y publicarlo después con dashboards_create_from_folder o dashboards_update_from_folder. No publica nada.",
+      inputSchema: z.strictObject({
+        folder: z.string().min(1).max(130).describe("Nombre de la carpeta, p. ej. 'ventas-por-canal'"),
+        html: htmlField,
+        overwrite: z.boolean().default(false).describe("Reemplazar un index.html existente (confírmalo con el usuario)")
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    },
+    async ({ folder, html, overwrite }) => {
+      const written = await writeIndexHtml(needWorkDir(), folder, html, overwrite);
+      const r = store.validate(html);
+      return text(`✔ Guardado en la carpeta de trabajo: ${written}\n${r.ok ? "La validación de seguridad pasa." : "Ojo: todavía no pasa la validación:"}\n${formatFindings(r)}`.trim());
+    }
+  );
+
+  server.registerTool(
+    "dashboards_export_to_folder",
+    {
+      title: "Descargar un dashboard publicado a una carpeta",
+      description: "Descarga el HTML publicado de un dashboard a <carpeta>/index.html en la carpeta de trabajo, para editarlo y volver a publicarlo con dashboards_update_from_folder.",
+      inputSchema: z.strictObject({
+        slug: SlugSchema.describe("Dashboard a descargar"),
+        folder: z.string().min(1).max(130).optional().describe("Carpeta destino; por defecto el slug"),
+        overwrite: z.boolean().default(false)
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async ({ slug, folder, overwrite }, ctx) => {
+      const html = await store.readHtml(slug, ctx.mcpReq.signal);
+      if (html === null) throw new Error(`No existe el dashboard "${slug}".`);
+      const written = await writeIndexHtml(needWorkDir(), folder ?? slug, html, overwrite);
+      return text(`✔ Descargado en la carpeta de trabajo: ${written}`);
     }
   );
 

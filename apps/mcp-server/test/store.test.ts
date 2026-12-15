@@ -151,6 +151,21 @@ describe("idiomas y actualización de datos desde Excel", () => {
   });
 });
 
+describe("varios publicadores", () => {
+  it("registra quién publica y evita que otra persona lo modifique o elimine por error", async () => {
+    const mine = await store.create({ title: "Mi tablero", client: "Demo", html: HTML() });
+    expect(mine.meta.publishedBy).toBe("demo-owner");
+    gh.setUser("otra-persona");
+    const other = makeStore();
+    await expect(other.update({ slug: mine.meta.slug, description: "cambio" })).rejects.toThrow(/@demo-owner/);
+    await expect(other.remove(mine.meta.slug)).rejects.toThrow(/allow_other_owner/);
+    const forced = await other.update({ slug: mine.meta.slug, description: "con permiso" }, undefined, { allowOtherOwner: true });
+    expect(forced.meta.publishedBy).toBe("demo-owner");
+    const theirs = await other.create({ title: "Su tablero", client: "Demo", html: HTML(2) });
+    expect(theirs.meta.publishedBy).toBe("otra-persona");
+  });
+});
+
 describe("lectura de archivos de datos", () => {
   it("parsea CSV con ; y comillas", () => {
     expect(parseDelimited('mes;"región; norte";valor\n2026-01;"A ""x""";1,5\n')).toEqual([

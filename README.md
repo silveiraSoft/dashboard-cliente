@@ -9,6 +9,10 @@ gestionado en lenguaje natural desde **Claude Desktop** mediante un **servidor M
 - **Español e inglés**: selector **ES / EN** en el portal; títulos, descripciones y el contenido de cada
   dashboard (KPIs, gráficos, tablas, CSV) cambian de idioma. Se recuerda la elección y se puede compartir
   un enlace en inglés con `#/?lang=en`.
+- **Una carpeta por dashboard**: cada dashboard se trabaja como una carpeta con su `index.html` principal y
+  sus archivos (CSS, JS, imágenes, datos). Desde Claude Desktop se publica la carpeta y se asocia a una card
+  nueva o existente. El conector la empaqueta en un HTML seguro. Varias personas pueden publicar, cada una
+  con su cuenta de Claude y su token, y cada card registra quién la publicó.
 - **Un Excel por dashboard**: cada tablero tiene una plantilla (`datos/plantillas/<slug>.xlsx`). Con un Excel
   nuevo de la misma estructura, Claude actualiza los datos del tablero sin rehacer su diseño.
 - **Gestión desde Claude**: "crea un dashboard con este Excel", "actualiza el de ventas con los datos de

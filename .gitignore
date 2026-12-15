@@ -31,6 +31,7 @@ datos/*
 !datos/LEEME.md
 !datos/ejemplo-ventas.csv
 !datos/plantillas/
+!datos/ejemplo-dashboard/
 datos/plantillas/~$*
 
 # Editores y sistema operativo

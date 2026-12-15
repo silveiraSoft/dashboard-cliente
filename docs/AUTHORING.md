@@ -1,6 +1,18 @@
 # Guía para crear dashboards del portal
 
-## Flujo recomendado
+## Flujo principal: una carpeta por dashboard
+- Cada dashboard se trabaja como una CARPETA dentro de la carpeta de trabajo, con un archivo principal
+  index.html y, si hace falta, sus archivos (estilos.css, app.js, imágenes, datos.json/datos.csv).
+- Para guardar lo que generes en el chat: dashboards_save_draft(folder, html). Para editar uno publicado:
+  dashboards_export_to_folder(slug).
+- Publicar como card nueva: dashboards_create_from_folder(folder, title, client, …) — primero dry_run=true.
+- Reemplazar el contenido de una card: dashboards_update_from_folder(slug, folder) — primero dry_run=true.
+- El conector incrusta CSS, JS, imágenes y los datos que el código lee con fetch("archivo.json"/".csv"),
+  así que se puede trabajar con archivos separados. No uses módulos ES que importen otros archivos locales.
+- Cada card registra quién la publicó (usuario de GitHub). No modifiques cards de otras personas salvo que el
+  usuario lo pida expresamente (allow_other_owner=true).
+
+## Flujo con HTML directo (alternativo)
 1. Si el usuario da un Excel/CSV: léelo (dashboards_read_spreadsheet) o usa el archivo adjunto al chat. Resume columnas y periodos antes de diseñar.
 2. Si va a ACTUALIZAR un dashboard: dashboards_get con include_html=true para partir del HTML actual y conservar su diseño; cambia solo los datos.
 3. Genera UN documento HTML completo y autocontenido (<!doctype html> … </html>) con <title>.

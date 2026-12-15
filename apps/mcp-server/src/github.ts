@@ -119,6 +119,28 @@ export class GitHubClient {
     return commit.sha;
   }
 
+  private login: string | null = null;
+
+  /** Usuario de GitHub dueño del token (se usa para registrar quién publica cada dashboard). */
+  async currentLogin(signal?: AbortSignal): Promise<string> {
+    if (this.login) return this.login;
+    const res = await this.fetchImpl(`${this.config.apiUrl}/user`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${this.config.token ?? ""}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "dashboards-mcp-server"
+      },
+      redirect: "error",
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000)
+    });
+    if (!res.ok) throw new GitHubError(res.status, statusMessage(res.status, "/user"));
+    const data = (await res.json()) as { login?: unknown };
+    if (typeof data.login !== "string" || !/^[A-Za-z0-9-]{1,39}$/.test(data.login)) throw new Error("GitHub no devolvió un usuario válido para el token.");
+    this.login = data.login;
+    return this.login;
+  }
+
   /** Último workflow de despliegue en la rama (para informar si ya está publicado). */
   async latestDeployRun(signal?: AbortSignal): Promise<{ status: string; conclusion: string | null; url: string; sha: string; createdAt: string } | null> {
     const res = await this.request("GET", `/actions/runs?branch=${encodeURIComponent(this.config.branch)}&per_page=5`, undefined, undefined, signal);

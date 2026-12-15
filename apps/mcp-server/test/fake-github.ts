@@ -22,6 +22,8 @@ export interface FakeGitHub {
   commits(): number;
   /** Simula que otro proceso empuja un commit justo antes del próximo PATCH de la rama. */
   raceOnce(): void;
+  /** Cambia el usuario dueño del token (simula otra persona publicando). */
+  setUser(login: string): void;
   close(): Promise<void>;
 }
 
@@ -46,6 +48,7 @@ export async function startFakeGitHub(initial: Record<string, string> = {}): Pro
   let head = root.sha;
   let race = false;
   let commitCount = 0;
+  let currentUser = "demo-owner";
 
   const server: Server = createServer(async (req, res) => {
     const send = (status: number, data?: unknown, raw?: string) => {
@@ -54,6 +57,7 @@ export async function startFakeGitHub(initial: Record<string, string> = {}): Pro
     };
     if (req.headers.authorization !== `Bearer ${token}`) return send(401, { message: "Bad credentials" });
     const url = new URL(req.url ?? "/", "http://x");
+    if (req.method === "GET" && url.pathname === "/user") return send(200, { login: currentUser });
     const prefix = `/repos/${owner}/${repo}`;
     if (!url.pathname.startsWith(prefix)) return send(404);
     const path = url.pathname.slice(prefix.length);
@@ -134,6 +138,9 @@ export async function startFakeGitHub(initial: Record<string, string> = {}): Pro
     commits: () => commitCount,
     raceOnce: () => {
       race = true;
+    },
+    setUser: (login: string) => {
+      currentUser = login;
     },
     close: () => new Promise((r) => server.close(() => r()))
   };
