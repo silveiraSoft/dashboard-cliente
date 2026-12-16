@@ -5,7 +5,7 @@
  * Seguridad: la ruta se resuelve con realpath y debe quedar DENTRO de la carpeta permitida
  * (evita leer ~/.ssh, credenciales, etc. aunque se pidan rutas con ".." o enlaces simbólicos).
  */
-import { readFile, realpath, stat, readdir, writeFile, access } from "node:fs/promises";
+import { readFile, realpath, stat, readdir, writeFile, access, mkdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
 import readXlsxFile from "read-excel-file/node";
 
@@ -45,10 +45,14 @@ export async function listDataFiles(dataDir: string, maxDepth = 3): Promise<Arra
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       if (entry.name.startsWith(".") || entry.name.startsWith("~$")) continue;
       const full = join(dir, entry.name);
-      if (entry.isDirectory()) await walk(full, depth + 1);
+      if (entry.isDirectory()) {
+        // El historial y las credenciales no son fuentes de datos.
+        if (depth === 0 && (entry.name === "historial" || entry.name === "credenciales" || entry.name === "node_modules")) continue;
+        await walk(full, depth + 1);
+      }
       else if (entry.isFile() && ALLOWED_EXT.has(extname(entry.name).toLowerCase())) {
         const s = await stat(full);
-        out.push({ path: relative(dataDir, full), bytes: s.size, modified: s.mtime.toISOString() });
+        out.push({ path: relative(dataDir, full).split(sep).join("/"), bytes: s.size, modified: s.mtime.toISOString() });
       }
     }
   }
@@ -144,8 +148,13 @@ export async function readSpreadsheet(dataDir: string, requested: string, opts: 
 }
 
 /** Escribe un CSV (UTF-8 con BOM para Excel) dentro de la carpeta de datos sin sobrescribir archivos existentes. */
-export async function writeCsvInside(dataDir: string, fileName: string, content: string): Promise<string> {
+export async function writeCsvInside(dataDir: string, fileName: string, content: string, subdir?: string): Promise<string> {
   if (!/^[a-z0-9][a-z0-9-]{0,100}\.csv$/.test(fileName)) throw new Error("Nombre de archivo no válido.");
+  if (subdir !== undefined) {
+    if (!/^[a-z]+\/[a-z0-9][a-z0-9-]{0,63}$/.test(subdir)) throw new Error("Subcarpeta no válida.");
+    await mkdir(join(dataDir, ...subdir.split("/")), { recursive: true });
+    return `${subdir}/${await writeCsvInside(join(dataDir, ...subdir.split("/")), fileName, content)}`;
+  }
   let name = fileName;
   for (let i = 2; i < 100; i++) {
     try {

@@ -2,17 +2,17 @@
   "manifest_version": "0.3",
   "name": "dashboards-portal",
   "display_name": "Portal de dashboards",
-  "version": "1.2.0",
-  "description": "Publica, actualiza, lista y elimina dashboards del portal público desde Claude: carpetas con index.html, Excel o HTML, con validación de seguridad.",
-  "long_description": "Conecta Claude Desktop con el repositorio de GitHub del portal de dashboards. Cada cambio se valida (sin red, sin secretos, sin términos bloqueados) y se publica como un commit; GitHub Actions actualiza el sitio en 1-3 minutos. También lee Excel/CSV de una carpeta local para construir los dashboards.",
+  "version": "2.0.0",
+  "description": "Publica, actualiza, lista y elimina las cards de dashboards del portal público desde Claude, con tu archivo de credenciales y una carpeta de trabajo ordenada.",
+  "long_description": "Conecta Claude Desktop con el portal de dashboards. Clientes: selecciona el archivo de credenciales que te envió el administrador y tu carpeta de trabajo; no necesitas cuenta de GitHub. El conector empaqueta la carpeta del dashboard (index.html + archivos), valida su seguridad y la publica a través de la pasarela del portal, que solo te deja gestionar tus propias cards. La carpeta de trabajo se ordena sola: dashboards/ (publicados, sin repetidos), borradores/, fuentes/ (Excel) e historial/ (versiones anteriores).",
   "author": {
     "name": "silveiraSoft"
   },
   "keywords": [
     "dashboards",
-    "github",
     "excel",
-    "portal"
+    "portal",
+    "publicar"
   ],
   "compatibility": {
     "platforms": [
@@ -25,31 +25,37 @@
     }
   },
   "user_config": {
-    "github_token": {
-      "type": "string",
-      "title": "Token de GitHub (fine-grained)",
-      "description": "Token con acceso SOLO al repositorio del portal y permiso Contents: Read and write (opcional Actions: Read). Se guarda cifrado en el llavero del sistema.",
-      "sensitive": true,
-      "required": true
-    },
-    "github_repo": {
-      "type": "string",
-      "title": "Repositorio",
-      "description": "propietario/repositorio, p. ej. silveiraSoft/dashboard-cliente",
-      "default": "silveiraSoft/dashboard-cliente",
-      "required": true
-    },
-    "site_url": {
-      "type": "string",
-      "title": "URL pública del portal",
-      "description": "Se usa para devolver enlaces a los dashboards.",
-      "default": "https://silveirasoft.github.io/dashboard-cliente/",
+    "credentials_file": {
+      "type": "file",
+      "title": "Archivo de credenciales",
+      "description": "El archivo .json que te envió el administrador del portal. Identifica tu cuenta y tu cliente. No lo compartas.",
       "required": false
     },
     "data_dir": {
       "type": "directory",
-      "title": "Carpeta de trabajo (dashboards y Excel)",
-      "description": "Carpeta local con las carpetas de cada dashboard (index.html + archivos) y los Excel/CSV. Nada fuera de ella es accesible.",
+      "title": "Carpeta de trabajo",
+      "description": "Carpeta local donde guardas tus dashboards (index.html + archivos) y Excel. El conector la organiza en dashboards/, borradores/, fuentes/ e historial/. Nada fuera de ella es accesible.",
+      "required": false
+    },
+    "site_url": {
+      "type": "string",
+      "title": "URL pública del portal",
+      "description": "Normalmente no hace falta: viene en el archivo de credenciales.",
+      "default": "",
+      "required": false
+    },
+    "github_token": {
+      "type": "string",
+      "title": "Solo dueño del portal: token de GitHub",
+      "description": "Déjalo vacío si usas archivo de credenciales. Token fine-grained con acceso SOLO al repositorio del portal (Contents: Read and write).",
+      "sensitive": true,
+      "required": false
+    },
+    "github_repo": {
+      "type": "string",
+      "title": "Solo dueño del portal: repositorio",
+      "description": "propietario/repositorio (solo con token de GitHub).",
+      "default": "silveiraSoft/dashboard-cliente",
       "required": false
     },
     "blocked_terms": {
@@ -69,10 +75,11 @@
         "${__dirname}/server/index.js"
       ],
       "env": {
+        "DASHBOARDS_CREDENTIALS": "${user_config.credentials_file}",
+        "DASHBOARDS_DATA_DIR": "${user_config.data_dir}",
+        "SITE_URL": "${user_config.site_url}",
         "GITHUB_TOKEN": "${user_config.github_token}",
         "GITHUB_REPO": "${user_config.github_repo}",
-        "SITE_URL": "${user_config.site_url}",
-        "DASHBOARDS_DATA_DIR": "${user_config.data_dir}",
         "BLOCKED_TERMS": "${user_config.blocked_terms}"
       }
     }
@@ -132,7 +139,7 @@
     },
     {
       "name": "dashboards_list_local_folders",
-      "description": "Lista las carpetas locales con index.html"
+      "description": "Lista las carpetas de dashboards (publicados, borradores) de la carpeta de trabajo"
     },
     {
       "name": "dashboards_create_from_folder",
@@ -144,11 +151,23 @@
     },
     {
       "name": "dashboards_save_draft",
-      "description": "Guarda un borrador <carpeta>/index.html en la carpeta de trabajo"
+      "description": "Guarda un borrador en borradores/<nombre>/index.html"
     },
     {
       "name": "dashboards_export_to_folder",
-      "description": "Descarga un dashboard publicado a una carpeta para editarlo"
+      "description": "Descarga una card publicada a dashboards/<slug> para editarla"
+    },
+    {
+      "name": "dashboards_admin_list_publishers",
+      "description": "(Solo administrador) Lista los publicadores y el estado de sus credenciales"
+    },
+    {
+      "name": "dashboards_admin_create_publisher",
+      "description": "(Solo administrador) Da de alta un publicador y genera su archivo de credenciales"
+    },
+    {
+      "name": "dashboards_admin_revoke_publisher",
+      "description": "(Solo administrador) Revoca la credencial de un publicador"
     }
   ]
 }

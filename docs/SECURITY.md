@@ -2,7 +2,8 @@
 
 ## Objetivos
 
-1. Que nadie pueda modificar el portal salvo quien tenga el token del conector.
+1. Que nadie pueda modificar el portal salvo el dueño y los publicadores autorizados, y cada publicador
+   solo sus propias cards de su cliente. Los publicadores no tienen acceso a GitHub.
 2. Que el JavaScript de un tablero (generado por IA a partir de datos externos) no pueda atacar al
    portal ni a sus visitantes, ni sacar información.
 3. Que no se publiquen por error secretos, datos personales ni nombres reales.
@@ -14,10 +15,38 @@
 |---|---|---|
 | Portal (GitHub Pages) | Pública, solo lectura | Sitio estático: no hay API, formularios, sesiones ni base de datos. |
 | Repositorio | Público (lectura) | Escritura solo con token. Ningún secreto vive en el repo. |
-| Conector MCP | Local, stdio | No abre puertos. Solo habla con la API de GitHub por HTTPS. |
+| Conector MCP | Local, stdio | No abre puertos. Habla por HTTPS con la pasarela (o con GitHub, en modo dueño). |
+| Pasarela (Cloudflare Worker) | Pública, API autenticada | Única que guarda el token de GitHub. Cada petición necesita una clave de publicador. |
 | GitHub Actions | Repo | Acciones fijadas por SHA, permisos mínimos, sin `pull_request_target`. |
 
 ## Controles implementados
+
+### Pasarela y publicadores (multiusuario)
+- **El token de GitHub solo vive en la pasarela**, como secreto de Cloudflare. Los publicadores reciben un
+  archivo de credenciales con una clave aleatoria de 256 bits (`dpk_…`).
+- **Solo se guarda la huella SHA-256** de cada clave (KV); la comparación es en tiempo constante. La clave
+  del administrador tampoco se guarda en claro: solo su huella (`ADMIN_KEY_SHA256`).
+- **Autorización en el servidor**, no en el conector:
+  - el cliente de la card lo fija la credencial;
+  - `publishedBy` es el id del publicador;
+  - modificar o eliminar exige ser el autor;
+  - `allow_other_owner` solo lo acepta el administrador;
+  - la gestión de publicadores es solo para el administrador.
+- **Superficie de escritura mínima**: la pasarela solo puede escribir `content/catalog.json` y
+  `content/dashboards/<slug>.html`. Cada commit lleva `Via: dashboards-gateway (publicador: <id>)`.
+- **Validación en la pasarela**:
+  - esquemas estrictos;
+  - cuerpo de 3,5 MB como máximo;
+  - metadatos revisados con secretos y términos bloqueados;
+  - duplicados (mismo nombre y cliente, o mismo contenido) rechazados;
+  - un máximo de escrituras por hora por publicador.
+- **Validación del HTML en el despliegue con cuarentena**: con `QUARANTINE_INVALID=1`, el build deja fuera
+  del sitio cualquier dashboard que no pase la validación o cuyo hash no coincida, y publica el resto. Así
+  un publicador no puede ni publicar contenido inseguro ni bloquear el portal. El conector avisa en
+  `dashboards_publish_status` si una card no está visible.
+- **Revocación inmediata**: revocar borra el índice de la clave y marca la credencial como inactiva.
+- **Respuestas** con `Cache-Control: no-store`, `nosniff` y una CSP que bloquea todo. Los errores no exponen
+  detalles internos.
 
 ### Escritura (integridad)
 - **Token fine-grained** limitado a un repositorio y a `Contents: Read and write` (+ `Actions: Read`
@@ -95,7 +124,9 @@
 |---|---|
 | **El portal es público**: cualquiera con la URL ve los tableros. | Publicar solo datos agregados aptos para ser públicos. Ver "Evolución". |
 | Inyección de instrucciones dentro del Excel (texto que pide a Claude borrar algo). | Revisa y aprueba cada herramienta de escritura en Claude Desktop; el historial Git permite revertir. |
-| Robo del token. | Expiración de 90 días, alcance a un repo, revocación inmediata. Activa reglas de rama (abajo). |
+| Robo del token. | Solo está en Cloudflare (o en el llavero del dueño). Expiración de 90 días, alcance a un repo, revocación inmediata. Activa reglas de rama (abajo). |
+| Filtración del archivo de credenciales de un cliente. | Solo permite publicar y modificar las cards de esa persona, con límite por hora. Revócalo y emite otro. Envíalo por un canal privado. |
+| Plan gratuito de Workers: límite de CPU por petición. | La validación pesada del HTML ocurre en el conector y en el build. Con plan pagado, `HTML_VALIDATION=full`. |
 | `*.github.io` es compartido por tus otros sitios de Pages. | El portal no guarda nada en el navegador; para aislamiento total usa un dominio propio. |
 | Un tablero puede mostrar contenido engañoso (es HTML arbitrario del autor). | Solo personas autorizadas publican; el visor impide que envíe datos a ningún sitio. |
 | Archivos .xlsx malformados (bomba zip) consumiendo memoria local. | Usa archivos de fuentes confiables; tope de 15 MB. |

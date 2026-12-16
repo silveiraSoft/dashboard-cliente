@@ -7,7 +7,14 @@
  * actualización de la rama es "compare-and-swap" (force: false): si otro cambio llegó antes,
  * GitHub responde 422 y el almacén reintenta sobre la versión nueva.
  */
-import type { Config } from "./config.js";
+/** Datos de conexión con el repositorio. */
+export interface GitHubConfig {
+  token: string | null;
+  owner: string;
+  repo: string;
+  branch: string;
+  apiUrl: string;
+}
 
 export class GitHubError extends Error {
   constructor(
@@ -47,7 +54,7 @@ export interface ChangeSet {
 
 export class GitHubClient {
   constructor(
-    private readonly config: Config,
+    private readonly config: GitHubConfig,
     private readonly fetchImpl: typeof fetch = fetch
   ) {}
 
@@ -65,11 +72,11 @@ export class GitHubClient {
           Accept: accept,
           Authorization: `Bearer ${this.config.token ?? ""}`,
           "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "dashboards-mcp-server",
+          "User-Agent": "dashboards-publisher",
           ...(body !== undefined ? { "Content-Type": "application/json" } : {})
         },
         body: body !== undefined ? JSON.stringify(body) : undefined,
-        redirect: "error",
+        redirect: "manual",
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000)
       });
     } catch (err) {
@@ -129,9 +136,9 @@ export class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.config.token ?? ""}`,
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "dashboards-mcp-server"
+        "User-Agent": "dashboards-publisher"
       },
-      redirect: "error",
+      redirect: "manual",
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000)
     });
     if (!res.ok) throw new GitHubError(res.status, statusMessage(res.status, "/user"));

@@ -1,0 +1,9 @@
+{
+  "name": "@dashboards/publisher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lógica de publicación (catálogo + commits en GitHub) compartida por el conector MCP y la pasarela. Sin dependencias de Node: corre también en Cloudflare Workers.",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@dashboards/core": "1.0.0" }
+}

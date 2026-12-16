@@ -1,0 +1,22 @@
+# Pasarela de publicación del portal de dashboards (Cloudflare Workers, plan gratuito).
+# Secretos (se cargan con `npx wrangler secret put NOMBRE`, nunca aquí):
+#   GITHUB_TOKEN       token fine-grained del dueño: solo el repo del portal, Contents: Read and write
+#   ADMIN_KEY_SHA256   SHA-256 de la clave del administrador (la genera `npm run gateway:bootstrap`)
+#   BLOCKED_TERMS      (opcional) nombres reales que nunca deben publicarse, separados por comas
+name = "dashboards-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+GITHUB_REPO = "silveiraSoft/dashboard-cliente"
+GITHUB_BRANCH = "main"
+SITE_URL = "https://silveirasoft.github.io/dashboard-cliente/"
+MAX_WRITES_PER_HOUR = "60"
+
+# Registro de publicadores (credenciales). Crea el namespace con:
+#   npx wrangler kv namespace create PUBLISHERS
+# y pega aquí el id que devuelve.
+[[kv_namespaces]]
+binding = "PUBLISHERS"
+id = "REEMPLAZAR_CON_EL_ID_DEL_NAMESPACE"

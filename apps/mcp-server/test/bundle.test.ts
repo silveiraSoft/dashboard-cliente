@@ -68,10 +68,10 @@ describe("empaquetado de carpetas", () => {
 
   it("guarda borradores y lista carpetas sin sobrescribir por defecto", async () => {
     const work = await workDirWithFixture();
-    expect(await writeIndexHtml(work, "nuevo-tablero", "<title>a</title>", false)).toBe("nuevo-tablero/index.html");
-    await expect(writeIndexHtml(work, "nuevo-tablero", "<title>b</title>", false)).rejects.toThrow(/overwrite/);
-    await expect(writeIndexHtml(work, "../fuera", "<title>b</title>", false)).rejects.toThrow(/no válido/);
-    const folders = (await listLocalFolders(work)).map((f) => f.folder).sort();
-    expect(folders).toEqual(["nuevo-tablero", "ventas-gamma"]);
+    expect((await writeIndexHtml(work, "drafts", "nuevo-tablero", "<title>a</title>", false)).file).toBe("borradores/nuevo-tablero/index.html");
+    await expect(writeIndexHtml(work, "drafts", "nuevo-tablero", "<title>b</title>", false)).rejects.toThrow(/overwrite/);
+    await expect(writeIndexHtml(work, "drafts", "../fuera", "<title>b</title>", false)).rejects.toThrow(/no válido/);
+    const folders = (await listLocalFolders(work)).map((f) => `${f.status}:${f.folder}`).sort();
+    expect(folders).toEqual(["borrador:borradores/nuevo-tablero", "otro:ventas-gamma"]);
   });
 });

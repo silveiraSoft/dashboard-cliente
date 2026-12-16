@@ -2,18 +2,45 @@
 
 ## Visión general
 
-El sistema tiene tres piezas y ninguna requiere servidores propios:
+Ninguna pieza requiere servidores propios; todo corre en planes gratuitos:
 
 | Pieza | Tecnología | Dónde corre |
 |---|---|---|
 | Portal | TypeScript + Vite (sin framework), CSS propio, fuentes IBM Plex autoalojadas | GitHub Pages (estático) |
-| Conector | Servidor MCP en TypeScript (SDK MCP v2, stdio), empaquetado con esbuild | PC del usuario, dentro de Claude Desktop |
-| Núcleo compartido | `packages/core`: esquemas zod, validación de HTML (parse5), datos sensibles, CSP | Importado por portal, build y MCP |
+| Conector | Servidor MCP en TypeScript (SDK MCP v2, stdio), empaquetado con esbuild | PC de cada persona, dentro de Claude Desktop |
+| Pasarela | `apps/gateway`: API HTTP sin servidor + KV (publicadores) | Cloudflare Workers (gratis) |
+| Publicación | `packages/publisher`: catálogo, commits atómicos, permisos por publicador, duplicados | Importado por la pasarela y el conector |
+| Núcleo compartido | `packages/core`: esquemas zod, validación de HTML (parse5), datos sensibles, CSP | Importado por portal, build, pasarela y MCP |
 
 El repositorio de GitHub es la "base de datos": `content/catalog.json` (metadatos) y
 `content/dashboards/<slug>.html` (contenido). Git aporta historial, auditoría y reversión gratis.
 
-## Flujo de publicación
+## Flujo de publicación (clientes, vía pasarela)
+
+```mermaid
+sequenceDiagram
+  actor U as Cliente
+  participant C as Claude Desktop
+  participant M as MCP local
+  participant W as Pasarela (Worker)
+  participant G as API GitHub
+  participant A as GitHub Actions
+  U->>C: "Publica el borrador ventas"
+  C->>U: pregunta nombre, descripción, fecha de corte
+  C->>M: dashboards_create_from_folder(dry_run)
+  M->>M: empaqueta carpeta + valida HTML + revisa duplicados
+  C->>U: resumen + confirmación
+  C->>M: dashboards_create_from_folder(dry_run=false)
+  M->>W: POST /v1/dashboards (Bearer clave del cliente)
+  W->>W: clave → publicador; fuerza su cliente; esquemas, metadatos, duplicados, límite/hora
+  W->>G: commit atómico (solo content/)
+  G->>A: push a main
+  A->>A: valida cada HTML; los inválidos quedan fuera (cuarentena)
+  M->>M: mueve la carpeta a dashboards/<slug> (la anterior a historial/)
+  M-->>C: URL de la card
+```
+
+## Flujo de publicación (dueño, GitHub directo)
 
 ```mermaid
 sequenceDiagram

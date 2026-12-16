@@ -6,14 +6,21 @@ export const AUTHORING_GUIDE = `# Guía para crear dashboards del portal
 ## Flujo principal: una carpeta por dashboard
 - Cada dashboard se trabaja como una CARPETA dentro de la carpeta de trabajo, con un archivo principal
   index.html y, si hace falta, sus archivos (estilos.css, app.js, imágenes, datos.json/datos.csv).
-- Para guardar lo que generes en el chat: dashboards_save_draft(folder, html). Para editar uno publicado:
-  dashboards_export_to_folder(slug).
-- Publicar como card nueva: dashboards_create_from_folder(folder, title, client, …) — primero dry_run=true.
+- La carpeta de trabajo está ordenada: borradores/<nombre> (en preparación), dashboards/<slug> (una por card
+  publicada, sin repetidos), fuentes/<slug> (Excel/CSV) e historial/<slug>/<fecha> (versiones anteriores).
+- Para guardar lo que generes en el chat: dashboards_save_draft(folder, html) → borradores/<folder>. Para
+  editar uno publicado: dashboards_export_to_folder(slug) → dashboards/<slug>.
+- Publicar como card nueva: dashboards_create_from_folder — primero dry_run=true. ANTES pregunta al usuario
+  el nombre de la card (y en inglés si lo quiere), una descripción breve, la fecha de corte de los datos y
+  etiquetas opcionales. No inventes estos datos. El cliente lo fija la credencial; la fecha de
+  actualización es automática.
 - Reemplazar el contenido de una card: dashboards_update_from_folder(slug, folder) — primero dry_run=true.
+- Al publicar, la carpeta pasa a dashboards/<slug>; la versión anterior va a historial/. Nada se borra.
+- No se crean duplicados: si ya existe una card con el mismo nombre y cliente, o el mismo contenido,
+  actualiza esa card.
 - El conector incrusta CSS, JS, imágenes y los datos que el código lee con fetch("archivo.json"/".csv"),
   así que se puede trabajar con archivos separados. No uses módulos ES que importen otros archivos locales.
-- Cada card registra quién la publicó (usuario de GitHub). No modifiques cards de otras personas salvo que el
-  usuario lo pida expresamente (allow_other_owner=true).
+- Cada card registra quién la publicó. Cada publicador solo puede modificar sus propias cards.
 
 ## Flujo con HTML directo (alternativo)
 1. Si el usuario da un Excel/CSV: léelo (dashboards_read_spreadsheet) o usa el archivo adjunto al chat. Resume columnas y periodos antes de diseñar.

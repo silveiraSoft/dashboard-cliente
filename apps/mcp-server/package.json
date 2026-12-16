@@ -1,6 +1,6 @@
 {
   "name": "dashboards-mcp-server",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Servidor MCP para gestionar (crear, actualizar, listar y eliminar) los dashboards del portal desde Claude Desktop.",
   "type": "module",
@@ -26,7 +26,8 @@
     "@modelcontextprotocol/server": "^2.5.0",
     "read-excel-file": "^9.3.0",
     "zod": "^4.6.7",
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "@dashboards/publisher": "1.0.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.5.0",

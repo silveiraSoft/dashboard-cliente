@@ -27,22 +27,27 @@ gestionado en lenguaje natural desde **Claude Desktop** mediante un **servidor M
 
 ```mermaid
 flowchart LR
-  subgraph PC["PC del usuario"]
-    CD["Claude Desktop"] -- stdio --> MCP["dashboards-mcp-server<br/>(valida y hace commits)"]
-    XL[("Excel / CSV<br/>carpeta de datos")] -. lectura acotada .-> MCP
+  subgraph PC["PC de cada publicador"]
+    CD["Claude Desktop"] -- stdio --> MCP["dashboards-mcp-server<br/>(empaqueta y valida)"]
+    XL[("Carpeta de trabajo<br/>dashboards / borradores / fuentes / historial")] -. lectura acotada .-> MCP
   end
-  MCP -- "API de GitHub<br/>token fine-grained (1 repo)" --> GH[("Repo GitHub<br/>content/catalog.json<br/>content/dashboards/*.html")]
+  MCP -- "HTTPS + archivo de credenciales" --> GW["Pasarela<br/>Cloudflare Worker<br/>(permisos por publicador)"]
+  GW -- "API de GitHub<br/>token secreto (1 repo)" --> GH[("Repo GitHub<br/>content/catalog.json<br/>content/dashboards/*.html")]
   GH -- push a main --> GA["GitHub Actions<br/>tests + validación + build"]
   GA --> GP["GitHub Pages<br/>(sitio estático)"]
   V["Visitantes"] --> GP
 ```
 
-1. Quien gestiona los tableros conversa con Claude Desktop (con su cuenta de Claude). Claude genera el
-   HTML del tablero a partir del Excel y llama a las herramientas del conector.
-2. El conector valida el HTML (sin red, sin scripts de orígenes no permitidos, sin secretos, sin términos
-   bloqueados, tamaño) y crea **un commit atómico** con el HTML y el catálogo.
-3. GitHub Actions vuelve a validar todo, compila el portal y lo publica en GitHub Pages.
-4. El portal muestra el tablero dentro de un `iframe` **sandbox** de origen opaco con una CSP sin red.
+1. Cada publicador conversa con Claude Desktop, con su propia cuenta de Claude. Claude genera el dashboard
+   a partir del Excel, en una carpeta con su `index.html`.
+2. El conector empaqueta la carpeta y valida el HTML: sin red, sin scripts de orígenes no permitidos, sin
+   secretos, sin términos bloqueados y dentro del tamaño máximo.
+3. El conector lo envía a la **pasarela** con el archivo de credenciales de esa persona. La pasarela aplica
+   los permisos (su cliente, sus cards) y crea **un commit atómico**. Los publicadores no tienen acceso a
+   GitHub.
+4. GitHub Actions vuelve a validar todo: lo que no pasa queda fuera. Después compila el portal y lo publica
+   en GitHub Pages.
+5. El portal muestra el tablero dentro de un `iframe` **sandbox** de origen opaco con una CSP sin red.
 
 Más detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -52,8 +57,10 @@ Más detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 dashboard-cliente/
 ├── apps/
 │   ├── web/                 Portal (Vite + TypeScript, sin framework)
-│   └── mcp-server/          Servidor MCP (TypeScript, SDK MCP v2) + extensión .mcpb
+│   ├── mcp-server/          Servidor MCP (TypeScript, SDK MCP v2) + extensión .mcpb
+│   └── gateway/             Pasarela de publicación (Cloudflare Worker) para los clientes
 ├── packages/core/           Esquemas, validación de HTML, detección de datos sensibles, política CSP
+├── packages/publisher/      Publicación: commits atómicos, permisos por publicador, duplicados
 ├── content/
 │   ├── catalog.json         Catálogo (fuente de verdad de los metadatos)
 │   └── dashboards/*.html    HTML de cada tablero
@@ -76,6 +83,7 @@ dashboard-cliente/
 - Node.js 20.19+ (recomendado 22 LTS) y npm 10+.
 - Cuenta de GitHub (repositorio **público** para GitHub Pages gratis).
 - Claude Desktop para gestionar los tableros.
+- Cuenta gratuita de Cloudflare para la pasarela (solo si otras personas publican).
 
 ## Comandos
 
@@ -87,8 +95,10 @@ dashboard-cliente/
 | `npm run preview` | Sirve el portal compilado en http://localhost:4173 |
 | `npm run build:mcp` | Compila el servidor MCP en `apps/mcp-server/dist/index.js` |
 | `npm run pack:mcpb -w apps/mcp-server` | Genera la extensión `dashboards-portal.mcpb` para Claude Desktop |
-| `npm test` | Pruebas unitarias (core + MCP contra un GitHub simulado) |
-| `npm run smoke:mcp` | Arranca el MCP compilado y recorre el CRUD completo por stdio |
+| `npm test` | Pruebas unitarias (core, publicación, pasarela y MCP contra un GitHub simulado) |
+| `npm run smoke:mcp` | Arranca el MCP compilado y recorre el CRUD completo por stdio (modo dueño, administrador y cliente) |
+| `npm run gateway:admin-key -- --api-url <url>` | Genera tu credencial de administrador de la pasarela |
+| `npm run gateway:deploy` | Despliega la pasarela en Cloudflare (ver [docs/PASARELA.md](docs/PASARELA.md)) |
 | `npm run test:e2e` | Pruebas de navegador (catálogo, filtros, visor, XSS, aislamiento, CSP) |
 | `npm run typecheck` | Comprobación de tipos de todos los paquetes |
 | `npm run demo:generate` | Regenera los tableros ficticios y el catálogo |
@@ -115,6 +125,8 @@ dashboard-cliente/
 
 ## Guías
 
+- [Guía para clientes: publicar desde Claude Desktop](docs/GUIA-CLIENTE.md)
+- [Pasarela en Cloudflare y alta de publicadores (administrador)](docs/PASARELA.md)
 - [Conectar Claude Desktop y gestionar tableros](docs/MCP-SETUP.md)
 - [Publicación en GitHub Pages](docs/DEPLOY.md)
 - [Cómo debe ser el HTML de un tablero](docs/AUTHORING.md)

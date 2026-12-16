@@ -8,6 +8,10 @@
  *
  * Falla (exit 1) si el catálogo no cumple el esquema, si un HTML no pasa la validación de
  * seguridad o si su hash no coincide con el registrado en el catálogo.
+ *
+ * Con QUARANTINE_INVALID=1 (lo usa el despliegue): un dashboard que no pasa la validación NO se
+ * publica (queda fuera del catálogo público) pero el resto del sitio sí se despliega. Así un
+ * publicador no puede bloquear el portal ni publicar contenido inseguro.
  */
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -34,24 +38,33 @@ async function main(): Promise<void> {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(join(outDir, "d"), { recursive: true });
 
+  const quarantine = process.env.QUARANTINE_INVALID === "1";
+  const rejected = new Set<string>();
   let failed = false;
+  const fail = (slug: string, msg: string) => {
+    if (quarantine) {
+      rejected.add(slug);
+      console.log(`::warning title=Dashboard no publicado (${slug})::${msg.replace(/\r?\n/g, " | ")}`);
+    } else {
+      console.error(msg);
+      failed = true;
+    }
+  };
   for (const d of catalog.dashboards) {
     const html = await readFile(join(contentDir, "dashboards", `${d.slug}.html`), "utf8").catch(() => null);
     if (html === null) {
-      console.error(`✖ ${d.slug}: falta content/dashboards/${d.slug}.html`);
-      failed = true;
+      fail(d.slug, `✖ ${d.slug}: falta content/dashboards/${d.slug}.html`);
       continue;
     }
     const sha = sha256Hex(html);
     if (sha !== d.htmlSha256) {
-      console.error(`✖ ${d.slug}: el hash del HTML no coincide con el catálogo (¿editado a mano?). Actualízalo con el MCP o con "npm run demo:generate".`);
-      failed = true;
+      fail(d.slug, `✖ ${d.slug}: el hash del HTML no coincide con el catálogo (¿editado a mano?). Actualízalo con el MCP o con "npm run demo:generate".`);
+      continue;
     }
     const result = validateDashboardHtml(html, { blockedTerms });
     const metaFindings = validateMetadataText({ title: d.title, client: d.client, description: d.description, tags: d.tags }, { blockedTerms });
     if (!result.ok || metaFindings.length) {
-      console.error(`✖ ${d.slug}:\n${formatFindings({ errors: [...result.errors, ...metaFindings], warnings: [] })}`);
-      failed = true;
+      fail(d.slug, `✖ ${d.slug}:\n${formatFindings({ errors: [...result.errors, ...metaFindings], warnings: [] })}`);
       continue;
     }
     if (result.warnings.length) console.warn(`⚠ ${d.slug}:\n${formatFindings({ errors: [], warnings: result.warnings })}`);
@@ -67,9 +80,10 @@ async function main(): Promise<void> {
     console.error("El build se detuvo: corrige los errores anteriores.");
     process.exit(1);
   }
-  await writeFile(join(outDir, "catalog.json"), JSON.stringify(catalog));
+  const published = { ...catalog, dashboards: catalog.dashboards.filter((d) => !rejected.has(d.slug)) };
+  await writeFile(join(outDir, "catalog.json"), JSON.stringify(published));
   await writeFile(join(publicDir, "viewer.html"), viewerHtml());
-  console.log(`✔ ${catalog.dashboards.length} dashboards publicados en apps/web/public/data`);
+  console.log(`✔ ${published.dashboards.length} dashboards publicados en apps/web/public/data${rejected.size ? ` (${rejected.size} fuera por no pasar la validación: ${[...rejected].join(", ")})` : ""}`);
 }
 
 await main();

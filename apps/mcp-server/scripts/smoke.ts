@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { startFakeGitHub } from "../test/fake-github.js";
+import { ADMIN_KEY, makeEnv, serveGateway } from "../../gateway/test/helpers.js";
 
 const gh = await startFakeGitHub({ "README.md": "x" });
 const dataDir = await mkdtemp(join(tmpdir(), "datos-"));
@@ -18,27 +19,25 @@ await copyFile("../../datos/plantillas/ventas-por-canal.xlsx", join(dataDir, "ve
 await cp("../../tests/fixtures/dashboard-carpeta", join(dataDir, "ventas-gamma"), { recursive: true });
 const TEMPLATE = await readFile("../../content/dashboards/ventas-por-canal.html", "utf8");
 
-const client = new Client({ name: "smoke-test", version: "1.0.0" });
-await client.connect(
-  new StdioClientTransport({
-    command: "node",
-    args: ["dist/index.js"],
-    env: {
-      ...getDefaultEnvironment(),
-      GITHUB_TOKEN: gh.token,
-      GITHUB_REPO: `${gh.owner}/${gh.repo}`,
-      GITHUB_API_URL: gh.url,
-      DASHBOARDS_DATA_DIR: dataDir,
-      BLOCKED_TERMS: "Empresa Real"
-    }
-  })
-);
-
-const call = async (name: string, args: Record<string, unknown> = {}) => {
-  const r = await client.callTool({ name, arguments: args });
-  const text = (r.content as Array<{ type: string; text?: string }>).map((c) => c.text ?? "").join("\n");
+async function connect(env: Record<string, string>): Promise<Client> {
+  const c = new Client({ name: "smoke-test", version: "1.0.0" });
+  await c.connect(new StdioClientTransport({ command: "node", args: ["dist/index.js"], env: { ...getDefaultEnvironment(), ...env } }));
+  return c;
+}
+async function callOn(c: Client, name: string, args: Record<string, unknown> = {}) {
+  const r = await c.callTool({ name, arguments: args });
+  const text = (r.content as Array<{ type: string; text?: string }>).map((x) => x.text ?? "").join("\n");
   return { ...r, text };
-};
+}
+
+const client = await connect({
+  GITHUB_TOKEN: gh.token,
+  GITHUB_REPO: `${gh.owner}/${gh.repo}`,
+  GITHUB_API_URL: gh.url,
+  DASHBOARDS_DATA_DIR: dataDir,
+  BLOCKED_TERMS: "Empresa Real"
+});
+const call = (name: string, args: Record<string, unknown> = {}) => callOn(client, name, args);
 
 const { tools } = await client.listTools();
 const names = tools.map((t) => t.name).sort();
@@ -117,27 +116,39 @@ assert.match(r.text, /publicados/);
 r = await call("dashboards_update_data", { slug: "ventas-por-canal", table: { header: ["mes", "x"], rows: [["2026-12", 1]] } });
 assert.equal(r.isError, true);
 
-// Flujo carpeta: index.html + archivos -> card
+// Flujo carpeta: index.html + archivos -> card, con la carpeta de trabajo ordenada
 r = await call("dashboards_list_local_folders");
-assert.match(r.text, /ventas-gamma/);
-r = await call("dashboards_create_from_folder", { folder: "ventas-gamma", title: "Ventas Gamma (carpeta)", client: "Demo Gamma Retail" });
+assert.match(r.text, /\[sin clasificar\] ventas-gamma/);
+r = await call("dashboards_create_from_folder", { folder: "ventas-gamma", title: "Ventas Gamma (carpeta)", client: "Demo Gamma Retail", data_as_of: "2026-11-30" });
 assert.ok(!r.isError, r.text);
 assert.match(r.text, /no se publicó nada/);
-r = await call("dashboards_create_from_folder", { folder: "ventas-gamma", title: "Ventas Gamma (carpeta)", client: "Demo Gamma Retail", slug: "ventas-gamma", dry_run: false });
+r = await call("dashboards_create_from_folder", { folder: "ventas-gamma", title: "Ventas Gamma (carpeta)", client: "Demo Gamma Retail" });
+assert.equal(r.isError, true, "la fecha de corte es obligatoria");
+r = await call("dashboards_create_from_folder", { folder: "ventas-gamma", title: "Ventas Gamma (carpeta)", client: "Demo Gamma Retail", data_as_of: "2026-11-30", slug: "ventas-gamma", dry_run: false });
 assert.ok(!r.isError, r.text);
 assert.match(r.text, /Publicado/);
-r = await call("dashboards_export_to_folder", { slug: "ventas-gamma", folder: "ventas-gamma-edicion" });
+assert.match(r.text, /Carpeta local: dashboards\/ventas-gamma/);
+r = await call("dashboards_list_local_folders");
+assert.match(r.text, /\[publicado\] dashboards\/ventas-gamma .*card "Ventas Gamma \(carpeta\)"/);
+r = await call("dashboards_create_from_folder", { folder: "dashboards/ventas-gamma", title: "Copia", client: "Demo Gamma Retail", data_as_of: "2026-11-30" });
+assert.match(r.text, /no duplicar/);
+r = await call("dashboards_save_draft", { folder: "ventas-gamma-v2", html: "<!doctype html><title>v2</title><p>v2</p>" });
 assert.ok(!r.isError, r.text);
-r = await call("dashboards_save_draft", { folder: "ventas-gamma-edicion", html: "<!doctype html><title>v2</title><p>v2</p>", overwrite: true });
+assert.match(r.text, /borradores\/ventas-gamma-v2/);
+r = await call("dashboards_update_from_folder", { slug: "ventas-gamma", folder: "ventas-gamma-v2", dry_run: false });
 assert.ok(!r.isError, r.text);
-r = await call("dashboards_update_from_folder", { slug: "ventas-gamma", folder: "ventas-gamma-edicion", dry_run: false });
-assert.ok(!r.isError, r.text);
+assert.match(r.text, /versión anterior en historial\/ventas-gamma\//);
 r = await call("dashboards_get", { slug: "ventas-gamma", include_html: true });
 assert.match(r.text, /<p>v2<\/p>/);
-r = await call("dashboards_create_from_folder", { folder: "../../etc", title: "x", client: "x" });
+r = await call("dashboards_export_to_folder", { slug: "ventas-por-canal" });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /dashboards\/ventas-por-canal\/index.html/);
+r = await call("dashboards_create_from_folder", { folder: "../../etc", title: "x", client: "x", data_as_of: "2026-11-30" });
 assert.equal(r.isError, true);
 r = await call("dashboards_list", { published_by: "me", response_format: "json" });
 assert.ok((r.structuredContent as { total: number }).total >= 2);
+r = await call("dashboards_delete", { slug: "ventas-gamma", confirm_slug: "ventas-gamma" });
+assert.match(r.text, /historial\/ventas-gamma\/.*-eliminado/);
 
 r = await call("dashboards_publish_status");
 assert.match(r.text, /publicado/);
@@ -145,7 +156,48 @@ assert.match(r.text, /@demo-owner/);
 
 r = await call("dashboards_list", { limit: 0 });
 assert.equal(r.isError, true, "argumentos inválidos deben rechazarse");
-
 await client.close();
+const ownerTools = names.length;
+
+/* ------------------- Modo pasarela: administrador y cliente ------------------- */
+const gwEnv = await makeEnv(gh);
+const gw = await serveGateway(gwEnv);
+const credDir = await mkdtemp(join(tmpdir(), "cred-"));
+const adminCred = join(credDir, "admin.json");
+await writeFile(adminCred, JSON.stringify({ type: "dashboards-portal-credential", version: 1, api_url: gw.url, site_url: "https://demo-owner.github.io/dashboard-cliente/", publisher_id: "admin", name: "Administrador", role: "admin", api_key: ADMIN_KEY }));
+const adminDir = await mkdtemp(join(tmpdir(), "admin-"));
+const admin = await connect({ DASHBOARDS_CREDENTIALS: adminCred, DASHBOARDS_DATA_DIR: adminDir });
+const adminTools = (await admin.listTools()).tools.map((t) => t.name);
+for (const t of ["dashboards_admin_create_publisher", "dashboards_admin_list_publishers", "dashboards_admin_revoke_publisher"]) assert.ok(adminTools.includes(t), t);
+r = await callOn(admin, "dashboards_admin_create_publisher", { name: "Ana Pérez", client: "Demo Gamma Retail" });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /credenciales\/ana-perez.json/);
+assert.doesNotMatch(r.text, /dpk_/, "la clave nunca se muestra en el chat");
+const anaCred = join(adminDir, "credenciales", "ana-perez.json");
+
+const anaDir = await mkdtemp(join(tmpdir(), "ana-"));
+await cp("../../tests/fixtures/dashboard-carpeta", join(anaDir, "borradores", "ventas"), { recursive: true });
+const ana = await connect({ DASHBOARDS_CREDENTIALS: anaCred, DASHBOARDS_DATA_DIR: anaDir });
+const anaTools = (await ana.listTools()).tools.map((t) => t.name);
+assert.ok(!anaTools.includes("dashboards_admin_create_publisher"), "un cliente no ve herramientas de administración");
+r = await callOn(ana, "dashboards_publish_status");
+assert.match(r.text, /Ana Pérez \(@ana-perez, publicador\) · cliente fijo: Demo Gamma Retail/);
+r = await callOn(ana, "dashboards_create_from_folder", { folder: "ventas", title: "Ventas Ana", data_as_of: "2026-12-31", dry_run: false });
+assert.ok(!r.isError, r.text);
+assert.match(r.text, /para Demo Gamma Retail, por @ana-perez/);
+assert.match(r.text, /dashboards\/ventas-ana/);
+r = await callOn(ana, "dashboards_update", { slug: "ventas-por-canal", description: "intento" });
+assert.equal(r.isError, true);
+assert.match(r.text, /Solo puedes modificar tus propios/);
+r = await callOn(ana, "dashboards_delete", { slug: "ventas-ana", confirm_slug: "ventas-ana" });
+assert.ok(!r.isError, r.text);
+r = await callOn(admin, "dashboards_admin_revoke_publisher", { id: "ana-perez", confirm_id: "ana-perez" });
+assert.ok(!r.isError, r.text);
+r = await callOn(ana, "dashboards_list");
+assert.equal(r.isError, true);
+assert.match(r.text, /revocada/);
+await ana.close();
+await admin.close();
+await gw.close();
 await gh.close();
-console.error(`✔ Smoke test OK (${names.length} herramientas, ${gh.commits()} commits simulados)`);
+console.error(`✔ Smoke test OK (${ownerTools} herramientas en modo dueño, ${adminTools.length} en modo administrador, ${gh.commits()} commits simulados)`);

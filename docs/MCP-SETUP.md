@@ -1,10 +1,16 @@
 # Conectar Claude Desktop con el portal
 
-El conector (`dashboards-mcp-server`) se ejecuta **en tu PC**, dentro de Claude Desktop. No hay ningún
-servidor público que reciba escrituras: el único que puede publicar es quien tenga el token de GitHub
-configurado en su Claude Desktop.
+El conector (`dashboards-mcp-server`) se ejecuta **en el PC de cada persona**, dentro de Claude Desktop.
+Tiene dos modos:
 
-## 1. Crear el token de GitHub (una vez)
+| Modo | Para quién | Qué configura |
+|---|---|---|
+| **Pasarela** (recomendado) | Clientes y administrador | Un **archivo de credenciales** y la carpeta de trabajo. Sin GitHub. Ver [PASARELA.md](PASARELA.md) (administrador) y [GUIA-CLIENTE.md](GUIA-CLIENTE.md) (clientes). |
+| **GitHub directo** | Solo el dueño, sin pasarela | Un token de GitHub en su Claude Desktop |
+
+Esta página describe el conector y el modo GitHub directo.
+
+## 1. Crear el token de GitHub (una vez; en modo pasarela se guarda en Cloudflare, no en tu PC)
 
 1. GitHub → foto de perfil → **Settings** → **Developer settings** → **Personal access tokens** →
    **Fine-grained tokens** → **Generate new token**.
@@ -28,11 +34,13 @@ configurado en su Claude Desktop.
    `npm run pack:mcpb -w apps/mcp-server`, o en la carpeta `release/` de este proyecto).
 2. Ábrelo con doble clic (o Claude Desktop → **Settings → Extensions → Install extension…**).
 3. Completa los campos:
-   - **Token de GitHub**: el `github_pat_…` (se guarda cifrado en el llavero del sistema).
-   - **Repositorio**: `silveiraSoft/dashboard-cliente`.
-   - **URL pública del portal**: `https://silveirasoft.github.io/dashboard-cliente/`.
-   - **Carpeta de trabajo**: por ejemplo `C:\Dev\Claude\dashboard-cliente\datos`. Ahí van las carpetas
-     de cada dashboard y los Excel. El conector solo puede leer y escribir dentro de esa carpeta.
+   - **Archivo de credenciales**: en modo pasarela, tu `.json` (el administrador usa `datos\credenciales\admin.json`).
+     Si lo indicas, los campos de GitHub se ignoran.
+   - **Carpeta de trabajo**: por ejemplo `C:\Dev\Claude\dashboard-cliente\datos`. El conector la ordena en
+     `dashboards/`, `borradores/`, `fuentes/` e `historial/`. Solo puede leer y escribir dentro de ella.
+   - **URL pública del portal**: normalmente viene en el archivo de credenciales.
+   - **Solo dueño del portal, token y repositorio**: solo en modo GitHub directo. El token se guarda cifrado
+     en el llavero del sistema.
    - **Términos bloqueados** (opcional): nombres reales que nunca deben publicarse, separados por comas.
 4. Activa la extensión. Claude Desktop usa su propio Node.js; no necesitas instalar nada más.
 
@@ -89,59 +97,49 @@ escribe (crear, actualizar, eliminar): revisa siempre antes de aprobar.
 
 ## Flujo principal: una carpeta por dashboard
 
-Cada dashboard vive en una carpeta dentro de tu **carpeta de trabajo** (la que configuras en la extensión,
-por ejemplo `C:\Dev\Claude\dashboard-cliente\datos`):
+La **carpeta de trabajo** se organiza sola. No se repiten dashboards y nunca se borra nada:
 
 ```
 datos\
-├── ventas-por-canal\        ← carpeta del dashboard
-│   ├── index.html           ← archivo principal (obligatorio)
-│   ├── estilos.css          ← opcional
-│   ├── app.js               ← opcional
-│   ├── datos.json / .csv    ← opcional (el código puede leerlos con fetch)
-│   └── img\logo.png         ← opcional
-└── ventas-por-canal.xlsx    ← la fuente de datos (Excel)
+├── borradores\ventas\                     ← dashboard en preparación
+│   ├── index.html                         ← archivo principal (obligatorio)
+│   ├── estilos.css, app.js                ← opcionales
+│   ├── datos.json / .csv                  ← opcional (el código puede leerlos con fetch)
+│   └── img\logo.png                       ← opcional
+├── dashboards\ventas-por-canal\           ← una carpeta por card publicada (nombre = slug)
+├── fuentes\ventas-por-canal\2027-01.xlsx  ← Excel de origen
+├── historial\ventas-por-canal\2027-01-15_103000\  ← versión anterior (al actualizar o eliminar)
+└── credenciales\                          ← solo administrador: archivos de credenciales emitidos
 ```
 
-Al publicar, el conector **empaqueta** la carpeta en un solo HTML seguro, asocia ese HTML a una **card**
-(título y cliente) y lo sube al portal.
+Al publicar, el conector:
+1. **Empaqueta** la carpeta en un solo HTML seguro.
+2. Lo asocia a una **card** con el nombre, la descripción y la fecha de corte que te **pregunta** Claude.
+   El cliente lo fija tu credencial y la fecha de actualización es automática.
+3. Lo sube al portal.
+4. **Mueve** la carpeta a `dashboards/<slug>`. Si había una versión anterior, la guarda en `historial/`.
+
+No publica duplicados: si ya hay una card con el mismo nombre y cliente, o exactamente el mismo contenido,
+te indica cuál actualizar.
 
 | Quieres… | Dile a Claude |
 |---|---|
-| Crear el dashboard desde un Excel | "Con el Excel ventas-por-canal.xlsx crea un dashboard interactivo de ventas por canal y guárdalo en la carpeta ventas-por-canal." |
-| Ajustarlo | "Cambia el gráfico de barras por uno de líneas y agrega un filtro por región; guarda los cambios en la misma carpeta." |
-| Ver tus carpetas | "¿Qué carpetas de dashboards tengo listas?" |
-| Subirlo como card nueva | "Publica la carpeta ventas-por-canal como un dashboard llamado 'Ventas por canal' del cliente Demo Gamma Retail." |
-| Actualizar una card con una carpeta | "Actualiza el dashboard ventas-por-canal con el contenido de la carpeta ventas-por-canal." |
-| Editar uno ya publicado | "Descarga el dashboard operacion-de-flota a una carpeta para editarlo." |
+| Crear el dashboard desde un Excel | "Con el Excel fuentes/ventas/2027-01.xlsx crea un dashboard interactivo de ventas por canal y guárdalo como borrador 'ventas'." |
+| Ajustarlo | "Cambia el gráfico de barras por uno de líneas y agrega un filtro por región; guarda los cambios en el borrador." |
+| Ver tus carpetas | "¿Qué carpetas de dashboards tengo?" (muestra publicados, borradores y cards sin carpeta local) |
+| Subirlo como card nueva | "Publica el borrador ventas en el portal." Claude te pide nombre, descripción, fecha de corte y etiquetas. |
+| Actualizar una card | "Actualiza el dashboard ventas-por-canal con el borrador ventas-v2." Sin carpeta, usa `dashboards/ventas-por-canal`. |
+| Editar uno ya publicado | "Descarga el dashboard operacion-de-flota para editarlo." Queda en `dashboards/operacion-de-flota`. |
 | Listar | "Lista los dashboards publicados" / "Lista solo los míos". |
-| Eliminar | "Elimina el dashboard inventario-por-bodega." |
+| Eliminar | "Elimina el dashboard inventario-por-bodega." La carpeta local pasa a `historial/`. |
 
-En cada publicación Claude primero hace una **revisión sin publicar**: te dice qué archivos incrustó, cuáles
-no se usan, el tamaño final y si pasa la validación de seguridad. Publica solo cuando confirmas.
+En cada publicación Claude primero hace una **revisión sin publicar**: qué archivos incrustó, cuáles no se
+usan, el tamaño final y si pasa la validación de seguridad. Publica solo cuando confirmas.
 
 ## Varias personas publicando
 
-El conector está pensado para que otras personas publiquen sus propios dashboards desde **su propia cuenta
-de Claude**. Cada persona instala la extensión con **su propio token de GitHub**. Cada card guarda quién la
-publicó (`@usuario`), y el conector impide modificar o eliminar por error la card de otra persona, salvo
-autorización expresa.
-
-GitHub solo permite tokens *fine-grained* de otras personas sobre repositorios de una **organización**. Con
-un repositorio personal (como `silveiraSoft/dashboard-cliente`), los colaboradores tendrían que usar tokens
-*classic*, que dan acceso a todos sus repositorios. Por eso, para varios publicadores:
-
-1. Crea una organización gratuita en GitHub (por ejemplo `tableros-demo`) y **transfiere** el repo
-   (Settings → General → Transfer). GitHub redirige la dirección vieja del repo. El portal pasará a
-   `https://<organización>.github.io/dashboard-cliente/`: actualiza la URL en la extensión.
-2. Invita a cada publicador a la organización con permiso **Write** sobre el repo.
-3. Cada publicador crea su token *fine-grained* con **Resource owner = la organización**, solo ese repo,
-   **Contents: Read and write**. Si quieres aprobarlos, activa en la organización
-   *Settings → Personal access tokens → Require approval*.
-4. Para quitarle el acceso a alguien, sácalo de la organización: su token deja de funcionar.
-
-> La protección entre publicadores la aplica el conector. Una persona con permiso de escritura que use Git
-> directamente podría saltársela. El historial de Git registra siempre quién cambió qué, y todo se puede revertir.
+Usa la **pasarela**: ver [PASARELA.md](PASARELA.md). Cada persona recibe un archivo de credenciales propio,
+publica siempre para su cliente y solo puede modificar sus propias cards. Nadie más necesita acceso a GitHub.
 
 ## Flujo alternativo: un Excel por dashboard (datos de plantilla)
 
@@ -168,11 +166,11 @@ publica nada.
 | `dashboards_list_clients` | lectura | Clientes, número de tableros y última actualización |
 | `dashboards_get` | lectura | Metadatos y, opcionalmente, el HTML actual |
 | `dashboards_get_authoring_guide` | lectura | Reglas para generar el HTML |
-| `dashboards_list_local_folders` | lectura local | Carpetas con `index.html` en la carpeta de trabajo |
+| `dashboards_list_local_folders` | lectura local | Carpetas de dashboards con su estado (publicado / borrador) |
 | `dashboards_create_from_folder` | escritura | Publica una carpeta como card nueva (revisa primero) |
 | `dashboards_update_from_folder` | escritura | Reemplaza el contenido de una card con una carpeta (revisa primero) |
-| `dashboards_save_draft` | escritura local | Guarda `<carpeta>/index.html` en la carpeta de trabajo |
-| `dashboards_export_to_folder` | escritura local | Descarga un dashboard publicado a una carpeta para editarlo |
+| `dashboards_save_draft` | escritura local | Guarda `borradores/<nombre>/index.html` |
+| `dashboards_export_to_folder` | escritura local | Descarga una card a `dashboards/<slug>` para editarla |
 | `dashboards_get_data_template` | lectura (+ guarda CSV opcional) | Columnas del Excel de un dashboard y sus datos actuales |
 | `dashboards_update_data` | escritura | Actualiza los datos desde un Excel/CSV con la misma estructura (revisa primero) |
 | `dashboards_validate_html` | lectura | Valida un HTML sin publicar |
@@ -181,13 +179,19 @@ publica nada.
 | `dashboards_read_spreadsheet` | lectura local | Lee un Excel/CSV (solo dentro de la carpeta) |
 | `dashboards_create` | escritura | Publica un tablero nuevo |
 | `dashboards_update` | escritura | Cambia HTML y/o metadatos |
-| `dashboards_delete` | escritura destructiva | Elimina (requiere repetir el slug) |
+| `dashboards_delete` | escritura destructiva | Elimina (requiere repetir el slug); la carpeta local pasa a `historial/` |
+| `dashboards_admin_list_publishers` | solo administrador | Publicadores y estado de sus credenciales |
+| `dashboards_admin_create_publisher` | solo administrador | Alta de publicador + archivo `credenciales/<id>.json` |
+| `dashboards_admin_revoke_publisher` | solo administrador | Revoca una credencial al instante |
 
 ## Solución de problemas
 
 | Mensaje | Causa y solución |
 |---|---|
-| "El conector de dashboards no está configurado" | Falta o es inválido el token/repositorio. Revisa los campos de la extensión. |
+| "El conector de dashboards no está configurado" | Falta el archivo de credenciales (o el token en modo GitHub directo). Revisa los campos de la extensión. |
+| "La pasarela rechazó tu credencial (401)" | Credencial revocada o archivo dañado: pide uno nuevo al administrador. |
+| "Solo puedes modificar tus propios dashboards" | Esa card la publicó otra persona; solo el administrador puede cambiarla. |
+| "No visibles en el sitio" en el estado de publicación | El despliegue dejó fuera ese dashboard porque no pasó la validación. Valídalo y vuelve a publicarlo. |
 | "GitHub rechazó el token (401)" | Token vencido o mal copiado. Genera uno nuevo. |
 | "GitHub denegó el acceso (403)" | El token no tiene `Contents: Read and write` sobre este repo. |
 | "No se publicó: el contenido no pasa las reglas de seguridad" | El HTML usa recursos no permitidos, contiene secretos o términos bloqueados. Pide a Claude que lo corrija según el detalle. |

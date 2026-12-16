@@ -6,13 +6,13 @@ import { readFileSync } from "node:fs";
 import { CatalogSchema, extractSpec } from "@dashboards/core";
 import { loadConfig } from "../src/config.js";
 import { parseDelimited, readSpreadsheet, resolveInside } from "../src/spreadsheet.js";
-import { DashboardStore, ValidationFailed, sha256 } from "../src/store.js";
+import { DashboardService, GitHubStore, ValidationFailed, sha256 } from "@dashboards/publisher";
 import { startFakeGitHub, type FakeGitHub } from "./fake-github.js";
 
 const HTML = (n = 1) => `<!doctype html><html><head><title>Demo ${n}</title></head><body><script>const DATA=[${n}];</script></body></html>`;
 
 let gh: FakeGitHub;
-let store: DashboardStore;
+let store: DashboardService;
 
 function makeStore(extra: Record<string, string> = {}) {
   const config = loadConfig({
@@ -23,7 +23,7 @@ function makeStore(extra: Record<string, string> = {}) {
     ...extra
   } as NodeJS.ProcessEnv);
   expect(config.problems).toEqual([]);
-  return new DashboardStore(config);
+  return new DashboardService(new GitHubStore(config), config.blockedTerms);
 }
 
 beforeEach(async () => {
@@ -37,8 +37,10 @@ afterEach(async () => {
 describe("configuración", () => {
   it("reporta problemas accionables y no lanza al arrancar", () => {
     const c = loadConfig({ GITHUB_REPO: "malo", GITHUB_TOKEN: "${user_config.github_token}" } as NodeJS.ProcessEnv);
-    expect(c.problems.join(" ")).toMatch(/GITHUB_TOKEN/);
-    expect(c.problems.join(" ")).toMatch(/GITHUB_REPO/);
+    expect(c.mode).toBe("github");
+    expect(c.problems.join(" ")).toMatch(/credenciales/);
+    const d = loadConfig({ GITHUB_REPO: "malo", GITHUB_TOKEN: "github_pat_abc" } as NodeJS.ProcessEnv);
+    expect(d.problems.join(" ")).toMatch(/GITHUB_REPO/);
   });
   it("deriva la URL del sitio de GitHub Pages", () => {
     const c = loadConfig({ GITHUB_TOKEN: "github_pat_abc", GITHUB_REPO: "SilveiraSoft/dashboard-cliente" } as NodeJS.ProcessEnv);
@@ -57,11 +59,12 @@ describe("CRUD sobre GitHub", () => {
     expect(created.url).toBe("https://demo-owner.github.io/dashboard-cliente/#/d/ventas-q4-2026");
     expect(gh.files().get("content/dashboards/ventas-q4-2026.html")).toBe(HTML(1));
     const catalog = CatalogSchema.parse(JSON.parse(gh.files().get("content/catalog.json")!));
-    expect(catalog.dashboards[0]?.htmlSha256).toBe(sha256(HTML(1)));
+    expect(catalog.dashboards[0]?.htmlSha256).toBe(await sha256(HTML(1)));
     expect(gh.commits()).toBe(1);
 
-    // mismo título -> slug único
-    const second = await store.create({ title: "Ventas Q4 2026", client: "Demo Gamma Retail", html: HTML(2) });
+    // mismo título y cliente -> no se duplica; mismo título con otro cliente -> slug único
+    await expect(store.create({ title: "ventas q4 2026", client: "Demo Gamma Retail", html: HTML(9) })).rejects.toThrow(/no se crean duplicados/);
+    const second = await store.create({ title: "Ventas Q4 2026", client: "Demo Delta Energía", html: HTML(2) });
     expect(second.meta.slug).toBe("ventas-q4-2026-2");
 
     const updated = await store.update({ slug: "ventas-q4-2026", html: HTML(3), description: "Nueva" });
@@ -77,7 +80,7 @@ describe("CRUD sobre GitHub", () => {
     await store.remove("ventas-q4-2026-2");
     expect(gh.files().has("content/dashboards/ventas-q4-2026-2.html")).toBe(false);
     const after = await store.readCatalog();
-    expect(after.dashboards.map((d) => d.slug)).toEqual(["ventas-q4-2026"]);
+    expect(after.dashboards.map((d: { slug: string }) => d.slug)).toEqual(["ventas-q4-2026"]);
     expect(gh.files().get("README.md")).toBe("hola");
   });
 
@@ -98,12 +101,15 @@ describe("CRUD sobre GitHub", () => {
 
   it("rechaza slugs duplicados explícitos y dashboards inexistentes", async () => {
     await store.create({ title: "Uno", client: "Demo", html: HTML(), slug: "tablero-uno" });
-    await expect(store.create({ title: "Otro", client: "Demo", html: HTML(), slug: "tablero-uno" })).rejects.toThrow(/Ya existe/);
+    await expect(store.create({ title: "Otro", client: "Demo", html: HTML(7), slug: "tablero-uno" })).rejects.toThrow(/Ya existe/);
+    await expect(store.create({ title: "Otro", client: "Demo", html: HTML() })).rejects.toThrow(/mismo contenido ya está publicado/);
+    expect(await store.duplicateIssues({ title: "UNO", client: "demo", html: HTML(5) })).toHaveLength(1);
+    expect(await store.duplicateIssues({ title: "Nuevo", client: "Demo", html: HTML(5) })).toEqual([]);
     await expect(store.remove("no-existe")).rejects.toThrow(/No existe/);
   });
 
   it("informa un token inválido con un mensaje claro", async () => {
-    const bad = new DashboardStore(loadConfig({ GITHUB_TOKEN: "github_pat_wrong", GITHUB_REPO: `${gh.owner}/${gh.repo}`, GITHUB_API_URL: gh.url } as NodeJS.ProcessEnv));
+    const bad = new DashboardService(new GitHubStore(loadConfig({ GITHUB_TOKEN: "github_pat_wrong", GITHUB_REPO: `${gh.owner}/${gh.repo}`, GITHUB_API_URL: gh.url } as NodeJS.ProcessEnv)), []);
     await expect(bad.readCatalog()).rejects.toThrow(/401|token/);
   });
 });
@@ -146,7 +152,7 @@ describe("idiomas y actualización de datos desde Excel", () => {
     expect(spec.rows).toHaveLength(4);
     expect(html.replace(/<script id="dashboard-spec"[\s\S]*?<\/script>/, "")).toBe(TEMPLATE.replace(/<script id="dashboard-spec"[\s\S]*?<\/script>/, ""));
     const cat = await store.readCatalog();
-    expect(cat.dashboards.find((d) => d.slug === "operacion-de-flota")?.dataAsOf).toBe("2027-01-31");
+    expect(cat.dashboards.find((d: { slug: string }) => d.slug === "operacion-de-flota")?.dataAsOf).toBe("2027-01-31");
     await expect(store.updateDataFromTable("operacion-de-flota", ["mes", "km"], rows, { dryRun: true })).rejects.toThrow(/estructura/);
   });
 });
@@ -187,5 +193,33 @@ describe("lectura de archivos de datos", () => {
     expect(r.previews[0]?.header).toEqual(["mes", "total"]);
     expect(r.previews[0]?.rows).toEqual([["2026-01", 10]]);
     expect(r.previews[0]?.truncated).toBe(true);
+  });
+});
+
+describe("publicadores con cliente fijo (modo pasarela)", () => {
+  const cfg = () => {
+    const c = loadConfig({ GITHUB_TOKEN: gh.token, GITHUB_REPO: `${gh.owner}/${gh.repo}`, GITHUB_API_URL: gh.url } as NodeJS.ProcessEnv);
+    return c;
+  };
+  it("fuerza su cliente, solo modifica sus cards y no puede saltarse la regla", async () => {
+    const ana = new GitHubStore(cfg(), { actor: { id: "ana", name: "Ana", client: "Demo Gamma Retail", role: "publisher" } });
+    const beto = new GitHubStore(cfg(), { actor: { id: "beto", name: "Beto", client: "Demo Beta Logística", role: "publisher" } });
+    const a = await ana.create({ title: "Ventas", client: "Demo Delta Energía", html: HTML(1) });
+    expect(a.meta.client).toBe("Demo Gamma Retail");
+    expect(a.meta.publishedBy).toBe("ana");
+    await expect(beto.update({ slug: a.meta.slug, description: "x" })).rejects.toThrow(/Solo puedes modificar tus propios/);
+    await expect(beto.update({ slug: a.meta.slug, description: "x" }, undefined, { allowOtherOwner: true })).rejects.toThrow(/administrador/);
+    await expect(beto.remove(a.meta.slug)).rejects.toThrow(/Solo puedes modificar tus propios/);
+    await expect(ana.update({ slug: a.meta.slug, client: "Demo Beta Logística" })).rejects.toThrow(/solo permite publicar para el cliente/);
+    const ok = await ana.update({ slug: a.meta.slug, description: "Mía" });
+    expect(ok.meta.description).toBe("Mía");
+    const admin = new GitHubStore(cfg(), { actor: { id: "admin", role: "admin" } });
+    await admin.remove(a.meta.slug, undefined, { allowOtherOwner: true });
+  });
+  it("en modo light no valida el HTML (lo hace el build) pero sí los metadatos", async () => {
+    const light = new GitHubStore({ ...cfg(), blockedTerms: ["acme"], htmlValidation: "light" }, { actor: { id: "ana", client: "Demo", role: "publisher" } });
+    await expect(light.create({ title: "Reporte ACME", client: "Demo", html: HTML(1) })).rejects.toThrow(/seguridad/);
+    const r = await light.create({ title: "Reporte", client: "Demo", html: HTML(2) });
+    expect(r.meta.slug).toBe("reporte");
   });
 });
