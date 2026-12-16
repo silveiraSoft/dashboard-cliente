@@ -30,9 +30,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "tsx": "^4.23.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.0",
     "write-excel-file": "^4.1.17"
   },
