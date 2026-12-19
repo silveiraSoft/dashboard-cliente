@@ -108,6 +108,8 @@ Otras peticiones:
 
 Revocar surte efecto inmediato. Las cards de esa persona siguen publicadas hasta que las elimines.
 
+Antes de dar acceso a clientes reales, haz la prueba completa de [PRUEBA-PUBLICADOR.md](PRUEBA-PUBLICADOR.md).
+
 ## Mantenimiento
 
 | Tarea | Cómo |

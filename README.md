@@ -127,6 +127,7 @@ dashboard-cliente/
 
 - [Guía para clientes: publicar desde Claude Desktop](docs/GUIA-CLIENTE.md)
 - [Pasarela en Cloudflare y alta de publicadores (administrador)](docs/PASARELA.md)
+- [Prueba de punta a punta con un publicador de prueba](docs/PRUEBA-PUBLICADOR.md)
 - [Conectar Claude Desktop y gestionar tableros](docs/MCP-SETUP.md)
 - [Publicación en GitHub Pages](docs/DEPLOY.md)
 - [Cómo debe ser el HTML de un tablero](docs/AUTHORING.md)
