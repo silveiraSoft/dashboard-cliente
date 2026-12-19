@@ -137,11 +137,26 @@ export function dashboardUrlFor(siteUrl: string | null, slug: string): string | 
   return siteUrl ? `${siteUrl}#/d/${slug}` : null;
 }
 
-/** Evita modificar por error un dashboard publicado por otra persona. */
+/**
+ * Evita modificar un dashboard ajeno.
+ * - Publicadores (clientes): solo cards que publicaron ELLOS y de SU cliente. Las cards sin autor
+ *   (p. ej. las de demostración) solo las puede cambiar el dueño o el administrador.
+ * - Dueño/administrador: avisa si la card es de otra persona, salvo allow_other_owner.
+ */
 export function checkOwner(current: DashboardMeta, actor: Actor, allowOther: boolean | undefined): void {
+  if (actor.role === "publisher") {
+    const mine = !!current.publishedBy && current.publishedBy.toLowerCase() === actor.id.toLowerCase();
+    const sameClient = !actor.client || current.client === actor.client;
+    if (!mine || !sameClient) {
+      throw new Error(
+        `El dashboard "${current.slug}" ${current.publishedBy ? `lo publicó @${current.publishedBy}` : "lo publicó el administrador del portal"}${!sameClient ? ` y es del cliente "${current.client}"` : ""}. No se modificó. Solo puedes modificar tus propios dashboards.`
+      );
+    }
+    return;
+  }
   if (current.publishedBy && current.publishedBy.toLowerCase() !== actor.id.toLowerCase() && !allowOther) {
     throw new Error(
-      `El dashboard "${current.slug}" lo publicó @${current.publishedBy} y tú estás conectado como @${actor.id}. No se modificó.${actor.role === "publisher" ? " Solo puedes modificar tus propios dashboards." : " Si de verdad debes cambiarlo (con su autorización), repite la operación con allow_other_owner=true."}`
+      `El dashboard "${current.slug}" lo publicó @${current.publishedBy} y tú estás conectado como @${actor.id}. No se modificó. Si de verdad debes cambiarlo (con su autorización), repite la operación con allow_other_owner=true.`
     );
   }
 }

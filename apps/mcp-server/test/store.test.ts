@@ -214,6 +214,18 @@ describe("publicadores con cliente fijo (modo pasarela)", () => {
     const ok = await ana.update({ slug: a.meta.slug, description: "Mía" });
     expect(ok.meta.description).toBe("Mía");
     const admin = new GitHubStore(cfg(), { actor: { id: "admin", role: "admin" } });
+    // Cards sin autor (demostración) y de otro cliente: un publicador no puede tocarlas.
+    const demo = await admin.create({ title: "Demo sin autor", client: "Demo Gamma Retail", html: HTML(5) });
+    await admin.update({ slug: demo.meta.slug, description: "x" });
+    const owner = new GitHubStore(cfg(), { actor: { id: "dueno", role: "owner" } });
+    const legacy = await owner.create({ title: "Legacy", client: "Demo Gamma Retail", html: HTML(6) });
+    // Simula una card de demostración sin autor (como las 7 del portal).
+    const files = gh.files();
+    const cat = JSON.parse(files.get("content/catalog.json")!);
+    for (const d of cat.dashboards) if (d.slug === legacy.meta.slug) delete d.publishedBy;
+    files.set("content/catalog.json", JSON.stringify(cat, null, 2) + "\n");
+    await expect(ana.update({ slug: legacy.meta.slug, description: "x" })).rejects.toThrow(/Solo puedes modificar tus propios/);
+    await expect(ana.remove(legacy.meta.slug)).rejects.toThrow(/Solo puedes modificar tus propios/);
     await admin.remove(a.meta.slug, undefined, { allowOtherOwner: true });
   });
   it("en modo light no valida el HTML (lo hace el build) pero sí los metadatos", async () => {
