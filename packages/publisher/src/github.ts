@@ -55,7 +55,8 @@ export interface ChangeSet {
 export class GitHubClient {
   constructor(
     private readonly config: GitHubConfig,
-    private readonly fetchImpl: typeof fetch = fetch
+    // Envoltorio: llamar a `fetch` como método de otro objeto falla en Workers ("Illegal invocation").
+    private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init)
   ) {}
 
   private get base(): string {

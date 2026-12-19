@@ -10,7 +10,8 @@ import type { Config } from "./config.js";
 export class GatewayBackend implements DashboardBackend {
   constructor(
     private readonly config: Config,
-    private readonly fetchImpl: typeof fetch = fetch
+    // Envoltorio: evita llamar a `fetch` con un `this` incorrecto ("Illegal invocation").
+    private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init)
   ) {}
 
   get siteUrl(): string | null {
