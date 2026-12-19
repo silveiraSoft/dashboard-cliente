@@ -19,4 +19,4 @@ MAX_WRITES_PER_HOUR = "60"
 # y pega aquí el id que devuelve.
 [[kv_namespaces]]
 binding = "PUBLISHERS"
-id = "REEMPLAZAR_CON_EL_ID_DEL_NAMESPACE"
+id = "dc8e7941315e4d8dbfd8a6f13399f37c"
