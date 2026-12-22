@@ -29,12 +29,12 @@
     "gateway:deploy": "npm --workspace @dashboards/gateway run deploy"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
-    "@types/node": "^24.0.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "tsx": "^4.23.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.0",
-    "write-excel-file": "^4.1.17"
+    "write-excel-file": "^4.1.20"
   },
   "overrides": {
     "minimatch": "^11.0.13"
